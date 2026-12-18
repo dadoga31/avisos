@@ -4,17 +4,24 @@ Referencia para reescribir la app en Kotlin + Jetpack Compose + Material 3.
 Esto **no** es código de la app: son maquetas en HTML que imitan Material 3,
 y el icono. Las capturas están en `capturas/`.
 
-> Desde la 3.5.0 la interfaz es la del concepto «tech minimal» (línea de
-> tiempo en la Agenda, ficha como hoja de misión, dock de iconos). Lo vigente
-> está en `capturas-app/` y en el `CLAUDE.md`.
+> **Desde la 4.0.0 la interfaz es «Foco»**: una sola cosa en grande en «Hoy»
+> (lo que está en curso o lo siguiente), el correo lo primero, «Hecho» sin
+> pasar por «Empezar», hoja de cierre con las horas ya puestas y barra de
+> abajo con nombres (Hoy · Avisos · + · Resumen · Más). La maqueta que aprobó
+> el usuario está en `foco/` (un lienzo de diseño: `Main.dc.html` es el
+> prototipo entero) y cómo queda en la app, en `capturas-app/`. Las reglas
+> están en el `CLAUDE.md` (sección «UI Foco»).
+>
+> La 3.5.0 fue el concepto «tech minimal» (rejilla de puntos, etiquetas en
+> mayúsculas, línea de tiempo, dock de iconos): el usuario dijo que no le
+> resultaba cómoda y se sustituyó. `concepto/` es de entonces.
 >
 > Desde la 3.4.0 la paleta es la del usuario (Off-White #F9F9F9, Matte Black
 > #28282B, Red Orange #FF4200) con estilo minimalista y «tech». Las capturas de
 > la app de verdad están en `capturas-app/` y mandan sobre las maquetas de
-> `capturas/`, que se quedan como historia del diseño. Lo vigente está en el
-> `CLAUDE.md` (sección «Estilo»).
+> `capturas/`, que se quedan como historia del diseño.
 
-## Decisiones
+## Decisiones de la primera versión nativa (historia, salvo el icono y los criterios)
 
 - **Estilo**: Material 3 Expressive (Android 16). Roboto e iconos Material
   Symbols Rounded. Listas agrupadas con esquinas grandes fuera y pequeñas

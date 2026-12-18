@@ -1,9 +1,6 @@
 package io.github.dadoga31.avisos.ui
 
 import android.provider.Settings
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -37,9 +34,9 @@ import kotlinx.coroutines.delay
 
 /*
  * Movimiento de la app: muelles comunes, pulsar que encoge, entrada
- * escalonada, cifras que cuentan, el pulso de lo que está en curso y la
- * ficha que crece desde la fila. Se apaga con «Quitar animaciones» del
- * sistema y en las capturas (LocalMovimiento = false).
+ * escalonada, cifras que cuentan y el pulso de lo que está en curso. Se apaga
+ * con «Quitar animaciones» del sistema y en las capturas (LocalMovimiento =
+ * false).
  */
 
 object Muelles {
@@ -129,26 +126,6 @@ fun Modifier.pulso(color: Color, activo: Boolean = true, radio: Float = 12f): Mo
             size = androidx.compose.ui.geometry.Size(size.width + crece * 2, size.height + crece * 2),
             cornerRadius = CornerRadius(radio.dp.toPx() + crece),
             style = Stroke(width = 2.dp.toPx())
-        )
-    }
-}
-
-/** Para que la ficha crezca desde su fila: el título viaja de una a otra. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-val LocalCompartido = staticCompositionLocalOf<SharedTransitionScope?> { null }
-val LocalAnimado = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun Modifier.compartido(clave: String): Modifier {
-    val s = LocalCompartido.current ?: return this
-    val a = LocalAnimado.current ?: return this
-    if (!LocalMovimiento.current) return this
-    return with(s) {
-        this@compartido.sharedBounds(
-            rememberSharedContentState(clave), a,
-            boundsTransform = { _, _ -> Muelles.suave() },
-            resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds()
         )
     }
 }

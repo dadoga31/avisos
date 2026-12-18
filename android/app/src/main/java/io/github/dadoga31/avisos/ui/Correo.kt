@@ -182,7 +182,7 @@ fun CorreoPantalla(
     ) {
         Box(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp)) {
             BotonRedondo(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", acciones.volver, Modifier.align(Alignment.CenterStart))
-            Dato("Correo → aviso", Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, tam = 12f, peso = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            Dato("Correo → aviso", Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, tam = 15f, peso = androidx.compose.ui.text.font.FontWeight.SemiBold)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (estado.configurada) TarjetaEstado(estado, ahora, acciones)

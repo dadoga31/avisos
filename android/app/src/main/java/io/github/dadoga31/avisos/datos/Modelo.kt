@@ -13,7 +13,7 @@ enum class Estado(val id: String, val nombre: String, val explicacion: String, v
     PROGRAMADO("programado", "Programado", "Tiene fecha y técnico", true),
     EN_CURSO("en_curso", "En curso", "Estás en ello ahora", true),
     EN_ESPERA("en_espera", "En espera", "Falta material o respuesta", true),
-    RESUELTO("resuelto", "Resuelto", "Hecho: pasa a Hechos", false),
+    RESUELTO("resuelto", "Resuelto", "Hecho: cuenta en el resumen", false),
     CANCELADO("cancelado", "Cancelado", "No se hace", false);
 
     companion object {

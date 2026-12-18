@@ -1,0 +1,22 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-18T10:00:00Z"},
+  "title": "Avisos: rediseño de la interfaz",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Prototipo · dale a reproducir y tócalo", "is_interactive": true, "radius": 36},
+    "EnCurso.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "Hoy con un trabajo en curso", "is_interactive": true, "radius": 36},
+    "Ficha.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "Ficha del aviso (claro)", "is_interactive": true, "radius": 36},
+    "Cerrar.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "Cerrar el aviso", "is_interactive": true, "radius": 36},
+    "HoyClaro.dc.html": {"x": 0, "y": 964, "w": 390, "h": 844, "title": "Hoy (claro)", "is_interactive": true, "radius": 36},
+    "Nuevo.dc.html": {"x": 470, "y": 964, "w": 390, "h": 844, "title": "Nuevo aviso (claro)", "is_interactive": true, "radius": 36},
+    "Menu.dc.html": {"x": 940, "y": 964, "w": 390, "h": 844, "title": "Mantener pulsado el +", "is_interactive": true, "radius": 36},
+    "Avisos.dc.html": {"x": 1410, "y": 964, "w": 390, "h": 844, "title": "Todos los avisos (claro)", "is_interactive": true, "radius": 36}
+  },
+  "order": ["Main.dc.html", "EnCurso.dc.html", "Ficha.dc.html", "Cerrar.dc.html", "HoyClaro.dc.html", "Nuevo.dc.html", "Menu.dc.html", "Avisos.dc.html"],
+  "notes": {
+    "titulo": {"x": 0, "y": -300, "text": "Avisos · concepto «Foco»", "kind": "title1", "maxW": 1800}
+  },
+  "designSystems": []
+}

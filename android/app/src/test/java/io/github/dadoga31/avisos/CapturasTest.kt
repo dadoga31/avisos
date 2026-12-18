@@ -50,13 +50,16 @@ import io.github.dadoga31.avisos.ui.EstadoBuzon
 import io.github.dadoga31.avisos.ui.FormCuenta
 import io.github.dadoga31.avisos.ui.AccionesAjustes
 import io.github.dadoga31.avisos.ui.AccionesFicha
-import io.github.dadoga31.avisos.ui.AgendaPantalla
-import io.github.dadoga31.avisos.ui.AjustesPantalla
+import io.github.dadoga31.avisos.ui.AvisosPantalla
+import io.github.dadoga31.avisos.ui.FiltroAvisos
+import io.github.dadoga31.avisos.ui.HojaCierre
+import io.github.dadoga31.avisos.ui.HoyPantalla
+import io.github.dadoga31.avisos.ui.MasPantalla
+import io.github.dadoga31.avisos.ui.ResumenPantalla
 import io.github.dadoga31.avisos.ui.AvisosTema
 import io.github.dadoga31.avisos.ui.EquipoPantalla
 import io.github.dadoga31.avisos.ui.FichaPantalla
 import io.github.dadoga31.avisos.ui.FormularioPantalla
-import io.github.dadoga31.avisos.ui.HechosPantalla
 import io.github.dadoga31.avisos.ui.HojaEstado
 import io.github.dadoga31.avisos.ui.LocalColores
 import io.github.dadoga31.avisos.ui.MarcoSeccion
@@ -138,149 +141,31 @@ class CapturasTest {
     }
 
     @Composable
-    private fun Marco(s: Seccion, contenido: @Composable () -> Unit) =
-        MarcoSeccion(s, {}, {}, SnackbarHostState(), contenido = contenido)
+    private fun Marco(s: Seccion, lista: List<Aviso> = avisos, contenido: @Composable () -> Unit) =
+        MarcoSeccion(s, {}, {}, SnackbarHostState(), enCurso = Reglas.enCurso(lista).firstOrNull(), ahora = ahora, contenido = contenido)
 
     private val enCurso get() = avisos.first { it.estado == "en_curso" }
+    private val instante get() = ahora.atZone(ZoneId.systemDefault()).toInstant()
 
-    @Test
-    fun agenda() = foto("1-agenda") {
-        Marco(Seccion.AGENDA) {
-            AgendaPantalla(avisos, tecnicos, Ajustes(), ahora, AccionesAgenda(), correo = true)
-        }
-    }
-
-    @Test
-    fun agendaBuscando() = foto("2-agenda-buscando") {
-        Marco(Seccion.AGENDA) {
-            AgendaPantalla(avisos, tecnicos, Ajustes(), ahora, AccionesAgenda(), Reglas.Filtro(texto = "alarma"))
-        }
-    }
-
-    @Test
-    fun ficha() = foto("3-ficha") {
-        FichaPantalla(enCurso, tecnicos, ahora, AccionesFicha())
-    }
-
-    @Test
-    fun hojaEstado() = foto("4-estado") {
+    /** Una hoja de abajo de mentira (la de verdad es otra ventana y no sale en la captura). */
+    @Composable
+    private fun ConHoja(fondo: @Composable () -> Unit, hoja: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
-            FichaPantalla(enCurso, tecnicos, ahora, AccionesFicha())
+            fondo()
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.36f)))
             Surface(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                color = LocalColores.current.superficies.item
             ) {
                 Column {
                     Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(32.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)))
                     }
-                    HojaEstado(enCurso) {}
+                    hoja()
                 }
             }
         }
-    }
-
-    @Test
-    fun nuevo() = foto("5-nuevo") {
-        val conocido = avisos.first { it.cliente.nombre == "Farmacia Centro" }
-        FormularioPantalla(
-            Aviso(id = "nuevo", titulo = "Central de alarma no comunica", fecha = ahora.toLocalDate().toString(), hora = "17:00",
-                asignadoA = Tecnico.YO, prioridad = "urgente", cliente = conocido.cliente),
-            esNuevo = true, tecnicos = tecnicos, clientes = Reglas.clientesConocidos(avisos), hoy = ahora.toLocalDate(),
-            alGuardar = {}, alCerrar = {}, ref = "AV-0009"
-        )
-    }
-
-    @Test
-    fun hechos() = foto("6-hechos") {
-        Marco(Seccion.HECHOS) { HechosPantalla(avisos, tecnicos, ahora) {} }
-    }
-
-    @Test
-    fun equipo() = foto("7-equipo") {
-        Marco(Seccion.EQUIPO) {
-            EquipoPantalla(avisos, tecnicos, ahora, {}, {}, { _, _, _ -> }, {}, false, {})
-        }
-    }
-
-    @Test
-    fun ajustes() = foto("8-ajustes") {
-        Marco(Seccion.AJUSTES) {
-            val instante = ahora.atZone(ZoneId.systemDefault()).toInstant()
-            AjustesPantalla(
-                Ajustes(), avisos, EstadoBuzon(true, "avisos@empresa.es", imap = true, activo = true, ultima = instante.minusSeconds(180).toString()),
-                AccionesAjustes(), instante
-            )
-        }
-    }
-
-    @Test
-    fun actualizar() = foto("14-actualizar") {
-        Marco(Seccion.AGENDA) {
-            AgendaPantalla(
-                avisos, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true,
-                actualizacion = io.github.dadoga31.avisos.EstadoActualizacion.Descargando(Actualizador.Version(13, "3.6.0"), 0.42f)
-            )
-        }
-    }
-
-    /** La Agenda entera (más alta que la pantalla): en curso, la línea del día y las bandejas. */
-    @Test
-    @Config(qualifiers = "w412dp-h1900dp-xhdpi")
-    fun agendaCompleta() = foto("16-agenda-completa") {
-        Marco(Seccion.AGENDA) { AgendaPantalla(avisos, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true) }
-    }
-
-    /** Como en el móvil del usuario: varios en curso a la vez, llegados del correo y sin hora. */
-    @Test
-    fun variosEnCurso() = foto("15-en-curso-varios") {
-        val empezado = ahora.minusMinutes(12).atZone(ZoneId.systemDefault()).toInstant().toString()
-        val extra = listOf(
-            Aviso(id = "c1", ref = "AV-0010", titulo = "Sirena exterior no suena", estado = "en_curso", origen = "correo", empezado = empezado,
-                fecha = ahora.toLocalDate().toString(), cliente = io.github.dadoga31.avisos.datos.Cliente("Talleres Ruiz", "C/ Industria 4", "912345678")),
-            Aviso(id = "c2", ref = "AV-0011", titulo = "Cámara del parking sin imagen", estado = "en_curso", origen = "correo", empezado = empezado,
-                fecha = ahora.toLocalDate().toString(), cliente = io.github.dadoga31.avisos.datos.Cliente("Hotel Mirador"))
-        )
-        Marco(Seccion.AGENDA) {
-            AgendaPantalla(avisos + extra, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true)
-        }
-    }
-
-    @Test
-    fun agendaVacia() = foto("9-agenda-vacia") {
-        Marco(Seccion.AGENDA) {
-            AgendaPantalla(emptyList(), tecnicos, Ajustes(), ahora, AccionesAgenda())
-        }
-    }
-
-    @Test
-    fun correo() = foto("10-correo") {
-        val instante = ahora.atZone(ZoneId.systemDefault()).toInstant()
-        CorreoPantalla(
-            EstadoBuzon(true, "avisos@empresa.es", imap = true, activo = true, ultima = instante.minusSeconds(180).toString()),
-            FormCuenta("avisos@empresa.es", "", "imap.empresa.es"), listOf("@boletines.es", "no-responder@banco.es"),
-            AccionesCorreo(), instante
-        )
-    }
-
-    @Test
-    fun fichaDeCorreo() = foto("11-ficha-correo") {
-        val m = MensajeCorreo(
-            uid = "9", messageId = "<9@naves>", de = "pedro@naves.es", deNombre = "Naves Logísticas Sur",
-            asunto = "URGENTE: alarma sin cobertura en nave 3", fecha = "2026-11-12T07:50:00Z",
-            texto = "Buenos días,\nLa central no comunica con la CRA desde anoche y la nave está sin cobertura.\n" +
-                "Llamad a Pedro al 600 11 22 33.\n\nGracias"
-        )
-        val a = ConversorCorreo.aAviso(m, "c1", ahora.toLocalDate()).copy(
-            ref = "AV-0008",
-            adjuntos = listOf(
-                Adjunto("f1", "parte-incidencia.pdf", "application/pdf", 182_000, "x"),
-                Adjunto("f2", "foto-central.jpg", "image/jpeg", 1_450_000, "y")
-            )
-        )
-        FichaPantalla(a, tecnicos, ahora, AccionesFicha())
     }
 
     private fun avisoDeCorreo() = ConversorCorreo.aAviso(
@@ -290,52 +175,124 @@ class CapturasTest {
             texto = "Buenos días,\nLa central no comunica con la CRA desde anoche y la nave está sin cobertura.\n" +
                 "Llamad a Pedro al 600 11 22 33.\n\nGracias"
         ), "c1", ahora.toLocalDate()
-    ).copy(ref = "AV-0008", creado = "2026-11-12T07:50:00Z", fecha = "2026-11-12", hora = "11:30",
+    ).copy(ref = "AV-0008", creado = "2026-11-12T07:50:00Z",
         adjuntos = listOf(Adjunto("f1", "parte-incidencia.pdf", "application/pdf", 182_000, "x")))
 
+    /** Sin nada en marcha y con un correo recién llegado: la tarjeta del siguiente, con «Hecho» y «Empezar». */
+    private fun sinEmpezar(): List<Aviso> = avisos.map {
+        if (it.estado == "en_curso") it.copy(estado = "programado", empezado = "", hora = "10:30") else it
+    } + avisoDeCorreo()
+
+    // ---------------------------------------------------------------- Hoy
+
     @Test
-    @Config(qualifiers = "w412dp-h1500dp-xhdpi")
-    fun responder() = foto("17-responder") {
-        val a = avisoDeCorreo()
-        RedactarPantalla(
-            a, false, ahora.toLocalDate(), null, envioListo = true, copiaInicial = true, fichero = { File(it.ruta) },
-            enviando = false, error = null, alEnviar = { _, _ -> }, alCerrar = {}, alConfigurar = {}
+    fun hoy() = foto("1-hoy") {
+        Marco(Seccion.HOY) { HoyPantalla(avisos, tecnicos, Ajustes(), ahora, AccionesAgenda(), correo = true) }
+    }
+
+    @Test
+    fun hoySiguiente() = foto("2-hoy-siguiente") {
+        val lista = sinEmpezar()
+        Marco(Seccion.HOY, lista) { HoyPantalla(lista, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true) }
+    }
+
+    /** «Hoy» entero (más alto que la pantalla): la tarjeta, lo del correo, el resto del día y lo hecho. */
+    @Test
+    @Config(qualifiers = "w412dp-h1900dp-xhdpi")
+    fun hoyCompleto() = foto("3-hoy-completo") {
+        val lista = sinEmpezar()
+        Marco(Seccion.HOY, lista) { HoyPantalla(lista, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true) }
+    }
+
+    /** Como en el móvil del usuario: varios en curso a la vez, llegados del correo y sin hora. */
+    @Test
+    fun variosEnCurso() = foto("4-hoy-varios-en-curso") {
+        val empezado = ahora.minusMinutes(12).atZone(ZoneId.systemDefault()).toInstant().toString()
+        val extra = listOf(
+            Aviso(id = "c1", ref = "AV-0010", titulo = "Sirena exterior no suena", estado = "en_curso", origen = "correo", empezado = empezado,
+                fecha = ahora.toLocalDate().toString(), cliente = io.github.dadoga31.avisos.datos.Cliente("Talleres Ruiz", "C/ Industria 4", "912345678")),
+            Aviso(id = "c2", ref = "AV-0011", titulo = "Cámara del parking sin imagen", estado = "en_curso", origen = "correo", empezado = empezado,
+                fecha = ahora.toLocalDate().toString(), cliente = io.github.dadoga31.avisos.datos.Cliente("Hotel Mirador"))
         )
+        Marco(Seccion.HOY) { HoyPantalla(avisos + extra, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true) }
+    }
+
+    @Test
+    fun hoyVacio() = foto("5-hoy-vacio") {
+        Marco(Seccion.HOY, emptyList()) { HoyPantalla(emptyList(), tecnicos, Ajustes(), ahora, AccionesAgenda()) }
+    }
+
+    @Test
+    fun actualizar() = foto("6-hoy-actualizar") {
+        Marco(Seccion.HOY) {
+            HoyPantalla(
+                avisos, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = false,
+                actualizacion = io.github.dadoga31.avisos.EstadoActualizacion.Descargando(Actualizador.Version(17, "4.0.0"), 0.42f)
+            )
+        }
     }
 
     /** Mantener pulsado el +. */
     @Test
-    fun menuMas() = foto("19-menu-mas") {
-        MarcoSeccion(Seccion.AGENDA, {}, {}, SnackbarHostState(), menuMasInicial = true) {
-            AgendaPantalla(avisos, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true)
+    fun menuMas() = foto("7-menu-mas") {
+        MarcoSeccion(Seccion.HOY, {}, {}, SnackbarHostState(), menuMasInicial = true) {
+            HoyPantalla(avisos, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true)
         }
     }
 
+    /** «Terminar»: las horas del cronómetro ya puestas, qué se ha hecho y cerrar. */
     @Test
-    fun correoNuevo() = foto("20-correo-nuevo") {
-        RedactarPantalla(
-            null, false, ahora.toLocalDate(), null, envioListo = true, copiaInicial = false, fichero = { File(it.ruta) },
-            enviando = false, error = null, alEnviar = { _, _ -> }, alCerrar = {}, alConfigurar = {},
-            extras = listOf(io.github.dadoga31.avisos.correo.AdjuntoEnvio(File("presupuesto.pdf"), "presupuesto-videoportero.pdf", "application/pdf"))
-        )
+    fun cierre() = foto("8-cierre") {
+        ConHoja({ Marco(Seccion.HOY) { HoyPantalla(avisos, tecnicos, Ajustes(pistaGestos = false), ahora, AccionesAgenda(), correo = true) } }) {
+            HojaCierre(enCurso, instante, alCerrar = { _, _ -> }, alFoto = {}, notaInicial = "Revisados los 24 detectores. Cambiada la batería de la central.")
+        }
     }
 
-    /** Ajustes → Correo entero: buzón, envío (SMTP) y firma. */
+    // ---------------------------------------------------------------- Avisos
+
+    /** Con algo en curso: su cápsula sigue encima de la barra. */
     @Test
-    @Config(qualifiers = "w412dp-h2600dp-xhdpi")
-    fun correoEnvio() = foto("18-correo-envio") {
-        val instante = ahora.atZone(ZoneId.systemDefault()).toInstant()
-        CorreoPantalla(
-            EstadoBuzon(true, "avisos@seguridadnorte.es", imap = false, activo = true, ultima = instante.minusSeconds(60).toString()),
-            FormCuenta("avisos@seguridadnorte.es", "", "mail.seguridadnorte.es", imap = false, puerto = "995",
-                nombre = "Dani · Seguridad Norte", smtpServidor = "mail.seguridadnorte.es", copiaParaMi = true),
-            emptyList(), AccionesCorreo(), instante
+    fun avisos() = foto("9-avisos") {
+        val lista = avisos + avisoDeCorreo()
+        Marco(Seccion.AVISOS, lista) { AvisosPantalla(lista, tecnicos, ahora, AccionesAgenda()) }
+    }
+
+    @Test
+    fun avisosBuscando() = foto("10-avisos-buscando") {
+        Marco(Seccion.AVISOS, emptyList()) { AvisosPantalla(avisos, tecnicos, ahora, AccionesAgenda(), FiltroAvisos(texto = "alarma")) }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h1700dp-xhdpi")
+    fun avisosCompleto() = foto("11-avisos-completo") {
+        val lista = avisos + avisoDeCorreo()
+        Marco(Seccion.AVISOS, emptyList()) { AvisosPantalla(lista, tecnicos, ahora, AccionesAgenda()) }
+    }
+
+    // ---------------------------------------------------------------- la ficha
+
+    @Test
+    fun ficha() = foto("12-ficha") {
+        FichaPantalla(enCurso, tecnicos, ahora, AccionesFicha())
+    }
+
+    @Test
+    fun fichaSinEmpezar() = foto("13-ficha-sin-empezar") {
+        FichaPantalla(avisos.first { it.abierto && it.estado == "programado" && it.fecha == ahora.toLocalDate().toString() }, tecnicos, ahora, AccionesFicha())
+    }
+
+    /** Lo primero, el correo con «Responder» y «Reenviar»; abajo, «Me lo quedo». */
+    @Test
+    fun fichaDeCorreo() = foto("14-ficha-correo") {
+        FichaPantalla(
+            avisoDeCorreo().let { it.copy(adjuntos = it.adjuntos + Adjunto("f2", "foto-central.jpg", "image/jpeg", 1_450_000, "y")) },
+            tecnicos, ahora, AccionesFicha()
         )
     }
 
     /** La ficha entera (más alta que la pantalla) con fotos y un PDF. */
     @Test
-    @Config(qualifiers = "w412dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w412dp-h1700dp-xhdpi")
     fun fichaConFotos() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val a = enCurso
@@ -351,10 +308,113 @@ class CapturasTest {
             Adjunto("foto$i", f.name, "image/jpeg", f.length(), "adjuntos/${a.id}/${f.name}")
         }
         val conFotos = a.copy(adjuntos = fotos + Adjunto("pdf", "parte-de-trabajo.pdf", "application/pdf", 182_000, "x"))
-        foto("12-ficha-completa") {
+        foto("15-ficha-completa") {
             androidx.compose.runtime.CompositionLocalProvider(io.github.dadoga31.avisos.ui.LocalMiniaturasAlMomento provides true) {
                 FichaPantalla(conFotos, tecnicos, ahora, AccionesFicha())
             }
         }
+    }
+
+    @Test
+    fun hojaEstado() = foto("16-estado") {
+        ConHoja({ FichaPantalla(enCurso, tecnicos, ahora, AccionesFicha()) }) { HojaEstado(enCurso) {} }
+    }
+
+    // ---------------------------------------------------------------- nuevo aviso
+
+    @Test
+    fun nuevo() = foto("17-nuevo") {
+        val conocido = avisos.first { it.cliente.nombre == "Farmacia Centro" }
+        FormularioPantalla(
+            Aviso(id = "nuevo", titulo = "Central de alarma no comunica", fecha = ahora.toLocalDate().toString(), hora = "17:00",
+                asignadoA = Tecnico.YO, prioridad = "urgente", cliente = conocido.cliente),
+            esNuevo = true, tecnicos = tecnicos, clientes = Reglas.clientesConocidos(avisos), hoy = ahora.toLocalDate(),
+            alGuardar = {}, alCerrar = {}, ref = "AV-0009"
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h1700dp-xhdpi")
+    fun nuevoConDetalles() = foto("18-nuevo-detalles") {
+        FormularioPantalla(
+            Aviso(id = "nuevo", fecha = ahora.toLocalDate().toString(), asignadoA = Tecnico.YO),
+            esNuevo = true, tecnicos = tecnicos, clientes = Reglas.clientesConocidos(avisos), hoy = ahora.toLocalDate(),
+            alGuardar = {}, alCerrar = {}, detallesAbiertos = true, ref = "AV-0009"
+        )
+    }
+
+    // ---------------------------------------------------------------- Resumen, Más y Equipo
+
+    @Test
+    fun resumen() = foto("19-resumen") {
+        Marco(Seccion.RESUMEN, emptyList()) { ResumenPantalla(avisos, ahora) {} }
+    }
+
+    @Test
+    fun mas() = foto("20-mas") {
+        Marco(Seccion.MAS, emptyList()) {
+            MasPantalla(
+                Ajustes(), avisos, tecnicos, EstadoBuzon(true, "avisos@empresa.es", imap = true, activo = true, ultima = instante.minusSeconds(180).toString()),
+                AccionesAjustes(), instante
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h1300dp-xhdpi")
+    fun masCompleto() = foto("21-mas-completo") {
+        Marco(Seccion.MAS, emptyList()) {
+            MasPantalla(
+                Ajustes(), avisos, tecnicos, EstadoBuzon(true, "avisos@empresa.es", imap = true, activo = true, ultima = instante.minusSeconds(180).toString()),
+                AccionesAjustes(), instante
+            )
+        }
+    }
+
+    @Test
+    fun equipo() = foto("22-equipo") {
+        EquipoPantalla(avisos, tecnicos, ahora, {}, {}, { _, _, _ -> }, {})
+    }
+
+    // ---------------------------------------------------------------- correo
+
+    @Test
+    fun correo() = foto("23-correo") {
+        CorreoPantalla(
+            EstadoBuzon(true, "avisos@empresa.es", imap = true, activo = true, ultima = instante.minusSeconds(180).toString()),
+            FormCuenta("avisos@empresa.es", "", "imap.empresa.es"), listOf("@boletines.es", "no-responder@banco.es"),
+            AccionesCorreo(), instante
+        )
+    }
+
+    /** Más → Correo entero: buzón, envío (SMTP) y firma. */
+    @Test
+    @Config(qualifiers = "w412dp-h2600dp-xhdpi")
+    fun correoEnvio() = foto("24-correo-envio") {
+        CorreoPantalla(
+            EstadoBuzon(true, "avisos@seguridadnorte.es", imap = false, activo = true, ultima = instante.minusSeconds(60).toString()),
+            FormCuenta("avisos@seguridadnorte.es", "", "mail.seguridadnorte.es", imap = false, puerto = "995",
+                nombre = "Dani · Seguridad Norte", smtpServidor = "mail.seguridadnorte.es", copiaParaMi = true),
+            emptyList(), AccionesCorreo(), instante
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h1500dp-xhdpi")
+    fun responder() = foto("25-responder") {
+        val a = avisoDeCorreo().copy(fecha = "2026-11-12", hora = "11:30")
+        RedactarPantalla(
+            a, false, ahora.toLocalDate(), null, envioListo = true, copiaInicial = true, fichero = { File(it.ruta) },
+            enviando = false, error = null, alEnviar = { _, _ -> }, alCerrar = {}, alConfigurar = {}
+        )
+    }
+
+    @Test
+    fun correoNuevo() = foto("26-correo-nuevo") {
+        RedactarPantalla(
+            null, false, ahora.toLocalDate(), null, envioListo = true, copiaInicial = false, fichero = { File(it.ruta) },
+            enviando = false, error = null, alEnviar = { _, _ -> }, alCerrar = {}, alConfigurar = {},
+            extras = listOf(io.github.dadoga31.avisos.correo.AdjuntoEnvio(File("presupuesto.pdf"), "presupuesto-videoportero.pdf", "application/pdf"))
+        )
     }
 }

@@ -24,7 +24,7 @@ class ReglasTest {
             asignadoA = asignado, ref = ref, cerrado = cerrado)
 
     @Test
-    fun `todo aviso abierto cae en algun grupo de la agenda`() {
+    fun `todo aviso abierto cae en algun grupo de avisos`() {
         val lista = listOf(
             av("venc", "2026-11-10"), av("hoy", "2026-11-12"), av("man", "2026-11-13"),
             av("sem", "2026-11-18"), av("luego", "2026-12-30"), av("sin"),
@@ -171,43 +171,6 @@ class ReglasTest {
     private fun utc(h: Int, m: Int, dia: LocalDate = hoy) = dia.atTime(h, m).toInstant(ZoneOffset.UTC).toString()
 
     @Test
-    fun `la linea del dia pone cada aviso en su hora y deja fuera lo cancelado`() {
-        val lista = listOf(
-            av("once", "2026-11-12", "11:30").copy(duracion = "1,5"),
-            av("curso", "2026-11-12", "09:00", estado = Estado.EN_CURSO).copy(duracion = "2"),
-            av("hecho", "2026-11-12", "08:00", estado = Estado.RESUELTO, cerrado = utc(8, 42)).copy(horas = 0.5),
-            av("cancelado", "2026-11-12", "10:00", estado = Estado.CANCELADO),
-            av("sinhora", "2026-11-12"),
-            av("manana", "2026-11-13", "09:00")
-        )
-        val l = Reglas.linea(lista, hoy, LocalTime.of(9, 41), ZoneOffset.UTC)
-        assertEquals(listOf("hecho", "curso", "once"), l.map { it.aviso.id })
-        assertEquals(11 * 60 + 30, l[2].inicio)
-        assertEquals(13 * 60, l[2].fin)
-        assertTrue(l[0].hecho)
-        assertEquals(listOf("sinhora"), Reglas.sinHora(lista, hoy, ZoneOffset.UTC).map { it.id })
-        assertEquals(listOf("manana"), Reglas.proximos(lista, hoy).map { it.id })
-    }
-
-    @Test
-    fun `lo que esta en curso llega hasta ahora y sin hora va desde que se empezo`() {
-        val largo = av("largo", "2026-11-12", "08:00", estado = Estado.EN_CURSO)
-        assertEquals(12 * 60 + 10, Reglas.linea(listOf(largo), hoy, LocalTime.of(12, 10), ZoneOffset.UTC).single().fin)
-        val sinHora = av("sh", "2026-11-12", estado = Estado.EN_CURSO).copy(empezado = utc(10, 5))
-        val b = Reglas.linea(listOf(sinHora), hoy, null, ZoneOffset.UTC).single()
-        assertEquals(10 * 60 + 5, b.inicio)
-        assertTrue(Reglas.sinHora(listOf(sinHora), hoy, ZoneOffset.UTC).isEmpty())
-    }
-
-    @Test
-    fun `lo cerrado hoy de otro dia sale en la linea de hoy acabando a su hora`() {
-        val viejo = av("v", "2026-11-06", "10:00", estado = Estado.RESUELTO, cerrado = utc(12, 0)).copy(horas = 2.0)
-        val b = Reglas.linea(listOf(viejo), hoy, null, ZoneOffset.UTC).single()
-        assertEquals(10 * 60, b.inicio)
-        assertEquals(12 * 60, b.fin)
-    }
-
-    @Test
     fun `en curso va aparte, lo empezado antes primero`() {
         val lista = listOf(
             av("b", estado = Estado.EN_CURSO).copy(empezado = utc(9, 30)),
@@ -248,5 +211,84 @@ class ReglasTest {
     fun `duracion prevista con coma y por defecto una hora`() {
         assertEquals(90, Reglas.duracionMin(av("a").copy(duracion = "1,5")))
         assertEquals(60, Reglas.duracionMin(av("a")))
+    }
+
+    // ---------- «Hoy» (4.0.0) ----------
+
+    private fun correo(id: String, fecha: String = "2026-11-12", creado: String = "2026-11-12T08:00:00Z") =
+        av(id, fecha).copy(origen = "correo", creado = creado)
+
+    @Test
+    fun `nuevo por correo es lo que llego por correo y nadie se ha quedado`() {
+        assertTrue(Reglas.nuevoPorCorreo(correo("c")))
+        assertFalse(Reglas.nuevoPorCorreo(correo("c").copy(asignadoA = Tecnico.YO)))
+        assertFalse(Reglas.nuevoPorCorreo(correo("c").copy(estado = Estado.EN_CURSO.id)))
+        assertFalse(Reglas.nuevoPorCorreo(correo("c").copy(estado = Estado.RESUELTO.id)))
+        assertFalse(Reglas.nuevoPorCorreo(av("a", "2026-11-12")))
+        /* El más reciente, primero. */
+        val lista = listOf(correo("viejo", creado = "2026-11-11T08:00:00Z"), correo("nuevo", creado = "2026-11-12T09:00:00Z"))
+        assertEquals(listOf("nuevo", "viejo"), Reglas.nuevosPorCorreo(lista).map { it.id })
+    }
+
+    @Test
+    fun `hoy pone cada aviso en un solo sitio`() {
+        val lista = listOf(
+            av("curso", "2026-11-12", "09:00", estado = Estado.EN_CURSO, asignado = Tecnico.YO),
+            av("luego", "2026-11-12", "11:30", estado = Estado.PROGRAMADO, asignado = Tecnico.YO),
+            av("tarde", "2026-11-12", "16:00", estado = Estado.PROGRAMADO, asignado = Tecnico.YO),
+            av("sinhora", "2026-11-12", asignado = Tecnico.YO),
+            correo("correo"),
+            av("venc", "2026-11-10", asignado = Tecnico.YO),
+            av("man", "2026-11-13", asignado = Tecnico.YO),
+            av("sin", asignado = Tecnico.YO),
+            av("hecho", "2026-11-12", estado = Estado.RESUELTO, cerrado = utc(8, 42)),
+            av("ayer", "2026-11-11", estado = Estado.RESUELTO, cerrado = utc(8, 42, hoy.minusDays(1)))
+        )
+        val h = Reglas.hoy(lista, hoy, LocalTime.of(9, 41), ZoneOffset.UTC)
+        assertEquals(listOf("curso"), h.enCurso.map { it.id })
+        /* Con algo en marcha, la tarjeta grande es suya: no hay «siguiente». */
+        assertNull(h.siguiente)
+        assertEquals(listOf("correo"), h.correo.map { it.id })
+        assertEquals(listOf("luego", "tarde", "sinhora"), h.despues.map { it.id })
+        assertEquals(listOf("sin"), h.sinFecha.map { it.id })
+        assertEquals(listOf("hecho"), h.hechos.map { it.id })
+        assertEquals(listOf("venc"), h.vencidos.map { it.id })
+        assertEquals(1, h.masAdelante)
+        /* Ningún aviso abierto se pierde: o sale, o se cuenta. */
+        val vistos = (h.enCurso + h.correo + h.despues + h.sinFecha + h.vencidos).map { it.id }
+        assertEquals(vistos.size, vistos.toSet().size)
+        assertEquals(lista.count { it.abierto }, vistos.size + h.masAdelante)
+    }
+
+    @Test
+    fun `sin nada en marcha, el siguiente va en la tarjeta y no se repite debajo`() {
+        val lista = listOf(
+            av("luego", "2026-11-12", "11:30", estado = Estado.PROGRAMADO, asignado = Tecnico.YO),
+            av("tarde", "2026-11-12", "16:00", estado = Estado.PROGRAMADO, asignado = Tecnico.YO),
+            correo("correo")
+        )
+        val h = Reglas.hoy(lista, hoy, LocalTime.of(9, 41), ZoneOffset.UTC)
+        assertEquals("luego", h.siguiente?.aviso?.id)
+        assertEquals(listOf("tarde"), h.despues.map { it.id })
+        /* Lo que llega por correo no ocupa la tarjeta: va en su sección. */
+        assertEquals(listOf("correo"), h.correo.map { it.id })
+    }
+
+    @Test
+    fun `las horas de la hoja de cierre salen del cronometro en cuartos`() {
+        val ahora = java.time.Instant.parse("2026-11-12T10:00:00Z")
+        fun desde(min: Long) = av("a", estado = Estado.EN_CURSO).copy(empezado = ahora.minusSeconds(min * 60).toString())
+        assertEquals(0.75, Reglas.horasTrabajadas(desde(41), ahora), 0.0)
+        assertEquals(1.75, Reglas.horasTrabajadas(desde(100), ahora), 0.0)
+        /* Cinco minutos también cuentan: mínimo un cuarto. */
+        assertEquals(0.25, Reglas.horasTrabajadas(desde(5), ahora), 0.0)
+        /* Lo que ya estaba apuntado (otra visita) se suma a lo de hoy. */
+        assertEquals(3.25, Reglas.horasTrabajadas(desde(41).copy(horas = 2.5), ahora), 0.0)
+        /* En espera el cronómetro no corre: si no, al cerrar días después saldrían todas esas horas. */
+        val enEspera = desde(60 * 72).copy(estado = Estado.EN_ESPERA.id)
+        assertEquals(0.0, Reglas.horasTrabajadas(enEspera, ahora), 0.0)
+        assertEquals(1.5, Reglas.horasTrabajadas(enEspera.copy(horas = 1.5), ahora), 0.0)
+        /* Sin haberlo empezado no se inventa nada. */
+        assertEquals(0.0, Reglas.horasTrabajadas(av("a"), ahora), 0.0)
     }
 }

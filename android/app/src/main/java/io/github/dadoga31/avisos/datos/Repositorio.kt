@@ -64,6 +64,28 @@ class Repositorio(
         return antes
     }
 
+    /**
+     * Cierra el aviso con sus horas y lo que se hizo, de una vez (la hoja de
+     * cierre). Devuelve cómo estaba, para poder deshacer.
+     */
+    suspend fun cerrar(id: String, horas: Double, nota: String): Aviso? {
+        val antes = dao.porId(id) ?: return null
+        val notas = if (nota.isBlank()) antes.notas else listOf(Nota(nuevoId("n"), ahora(), nota.trim())) + antes.notas
+        guardar(antes.copy(estado = Estado.RESUELTO.id, horas = maxOf(0.0, horas), notas = notas))
+        return antes
+    }
+
+    /**
+     * «Me lo quedo»: el aviso pasa a ser mío. Si tenía fecha y estaba
+     * pendiente, queda programado. Devuelve cómo estaba, para deshacer.
+     */
+    suspend fun quedar(id: String): Aviso? {
+        val antes = dao.porId(id) ?: return null
+        val estado = if (antes.estadoE == Estado.PENDIENTE && antes.fecha.isNotEmpty()) Estado.PROGRAMADO.id else antes.estado
+        guardar(antes.copy(asignadoA = Tecnico.YO, estado = estado))
+        return antes
+    }
+
     /** Deshacer: vuelve a dejar el aviso exactamente como estaba. */
     suspend fun restaurar(aviso: Aviso) {
         dao.guardar(aviso)

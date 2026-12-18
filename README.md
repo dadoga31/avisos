@@ -405,51 +405,69 @@ abrir el `.ics` con el Calendario.
 
 ## La app de Android (APK) y el widget
 
-Además de la versión web, el repositorio trae una app nativa de Android en
-`android/`. No es un acceso directo al navegador: la web va **dentro del APK**
-y se sirve desde `appassets.androidplatform.net`, un origen seguro local, así
-que funciona sin red y sin servidor ninguno. El único permiso de red que pide
-es para leer el buzón de correo, y solo lo usa si configuras una cuenta.
+La app que se usa es la **nativa de Android** de `android/` (Kotlin y Jetpack
+Compose). No lleva la web dentro: tiene sus propias pantallas y guarda los
+avisos en el móvil. El único permiso de red que pide es para el correo (leer el
+buzón y enviar), y solo lo usa si configuras una cuenta en *Más → Correo*.
 
-Ya no se compila en cada push: la versión que se usa es la PWA, y el APK se
-genera **solo cuando lo pides a mano**.
+### Cómo se usa (4.0.0)
+
+- **Hoy**: una sola cosa en grande. Si hay un trabajo en marcha, su tarjeta
+  naranja con el cronómetro, *Llamar*, *Ir* y **Terminar**. Si no, el
+  siguiente aviso con su hora, *Llamar*, *Ir*, **Hecho** y **Empezar** (no
+  hace falta empezarlo para darlo por hecho). Debajo, lo que ha llegado por
+  correo con *Responder* y *Me lo quedo*, el resto del día y lo ya hecho.
+- **Avisos**: todos, con el buscador arriba y fichas para filtrar (pendientes,
+  hechos, vencidos, urgentes, sin asignar).
+- **+**: crea un aviso en cuatro preguntas. Mantenlo pulsado para escribir un
+  correo nuevo.
+- **Resumen**: horas y avisos cerrados por semana, mes y año.
+- **Más**: tema claro u oscuro, equipo, correo y firma, recordatorios,
+  numeración, copia de seguridad y versión.
+- **Cerrar un aviso**: *Hecho* o *Terminar* abre una hoja con las horas ya
+  puestas (se corrigen con − y +), qué has hecho (se puede dictar) y una foto.
+  También puedes deslizar la fila del todo a la izquierda. Siempre hay
+  *Deshacer*.
+- **Deslizar una fila**: a la izquierda, *Cancelar* y *Hecho*; a la derecha,
+  *Empezar*.
+- **Un aviso que vino por correo** enseña el correo lo primero, con
+  *Responder* y *Reenviar*; las respuestas de ese hilo se añaden al mismo
+  aviso en vez de crear otro.
 
 ### Descargar e instalar
 
-1. Ve a la pestaña **Actions** del repositorio → *APK de Android* → **Run
-   workflow**.
-2. Cuando termine, la APK queda publicada en
+1. La APK está publicada en
    **https://github.com/dadoga31/avisos/releases/tag/apk** como `avisos.apk`.
-3. Abre ese enlace **desde el móvil**, descarga el archivo y ábrelo. Android
+   Abre ese enlace **desde el móvil**, descarga el archivo y ábrelo. Android
    pedirá permitir la instalación de apps de origen desconocido para el
    navegador; es lo normal al instalar fuera de Play Store.
+2. A partir de ahí la app se actualiza sola: cuando hay versión nueva sale una
+   notificación y una franja en *Hoy* y en *Más*; se toca *Actualizar* y
+   Android pide confirmar la instalación. La firma no cambia entre
+   compilaciones, así que se instala encima sin perder los datos.
 
-Para actualizar, repite el proceso: la firma no cambia entre compilaciones, así
-que se instala encima sin perder los datos.
+Una versión nueva se publica lanzando a mano el workflow *APK de Android*
+(pestaña **Actions** → **Run workflow**).
 
 ### El widget de la pantalla de inicio
 
 Mantén pulsada la pantalla de inicio → *Widgets* → **Avisos**. El widget tiene:
 
 - Un botón grande **+ Nuevo aviso** que abre la app directamente en el
-  formulario, sin pasar por la agenda.
-- Los contadores del día (para hoy, vencidos, hechos), que la app va dejando
-  cada vez que la usas. Si los contadores son de otro día, el widget lo dice en
-  lugar de enseñar números viejos.
-- Tocar la cabecera abre la agenda.
+  formulario.
+- Los contadores del día (para hoy, vencidos, hechos) y el siguiente aviso. Si
+  los datos son de otro día, el widget lo dice en lugar de enseñar números
+  viejos.
+- Tocar la cabecera abre *Hoy*.
 
 También hay accesos directos al **mantener pulsado el icono** de la app: *Nuevo
-aviso* y *Agenda*.
+aviso* y *Hoy*.
 
-### Diferencias con la versión web
+### Copias de seguridad
 
-- Los archivos (copia de seguridad, CSV, `.ics`) no se «descargan»: la app los
-  entrega al sistema. El `.ics` se abre con el Calendario; las copias salen por
-  la hoja de compartir, para mandarlas al correo o a la nube.
-- **Los datos son independientes de los del navegador.** Si ya usabas la PWA y
-  te pasas a la APK, exporta una copia desde la web e impórtala en la app.
-- Al tener `allowBackup`, la copia automática de Google puede incluir los datos
-  de la app; aun así conviene exportar copias a mano.
+*Más → Guardar copia de seguridad* escribe un archivo con avisos, técnicos,
+notas y fotos donde elijas (Drive, Descargas…). *Recuperar una copia* añade lo
+que falte; también lee las copias de la versión web.
 
 ### Compilarla tú mismo
 

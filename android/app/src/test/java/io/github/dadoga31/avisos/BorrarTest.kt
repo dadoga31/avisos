@@ -33,7 +33,7 @@ import java.time.LocalDate
 /**
  * Fallo contado por el usuario (3.6.0): al borrar un aviso desde su ficha la
  * app se quedaba en blanco. La ficha, mientras salía, veía que su aviso ya no
- * existía y volvía atrás otra vez: se llevaba también la Agenda.
+ * existía y volvía atrás otra vez: se llevaba también la pantalla de detrás.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,7 +42,7 @@ class BorrarTest {
     @get:Rule val regla = createComposeRule()
 
     @Test
-    fun `borrar desde la ficha lo borra y vuelve a la agenda`() {
+    fun `borrar desde la ficha lo borra y vuelve a hoy`() {
         val app = ApplicationProvider.getApplicationContext<AvisosApp>()
         runBlocking {
             app.repositorio.borrarTodos()
@@ -60,7 +60,7 @@ class BorrarTest {
             }
         }
         regla.waitUntil(5_000) { regla.onAllNodesWithText("Aviso para borrar").fetchSemanticsNodes().isNotEmpty() }
-        regla.onNodeWithContentDescription("Más").performClick()
+        regla.onNodeWithContentDescription("Más opciones").performClick()
         regla.onNodeWithText("Borrar").performClick()
         regla.waitUntil(5_000) { regla.onAllNodesWithText("¿Borrar", substring = true).fetchSemanticsNodes().isNotEmpty() }
         regla.waitForIdle()
@@ -78,7 +78,7 @@ class BorrarTest {
         regla.waitForIdle()
 
         assertNull(runBlocking { app.repositorio.porId("b1") })
-        /* Sigue la Agenda con su buscador y el dock. */
+        /* Sigue «Hoy» con su lupa y la barra de abajo. */
         regla.onNodeWithContentDescription("Buscar").assertExists()
         regla.onNodeWithContentDescription("Nuevo aviso").assertExists()
     }

@@ -2,8 +2,6 @@ package io.github.dadoga31.avisos.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -24,7 +22,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -39,11 +36,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,87 +54,80 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PointMode
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDateTime
 
 /*
- * Piezas del estilo «tech minimal» (3.5.0): fondo con rejilla de puntos,
- * marca con el cuadrado naranja, botones redondos con línea, fila de cifras,
- * anillo de progreso, punto vivo, interruptor, segmentado y relojes que
- * corren con los dígitos rodando.
+ * Piezas del diseño «Foco» (4.0.0): fondo liso, títulos grandes, texto en
+ * frases normales (nada de etiquetas en mayúsculas), botones de 44 dp o más
+ * y un solo acento. Lo que se toca encoge y vuelve con muelle.
  */
 
-/** Fondo de página con la rejilla de puntos. La rejilla no se mueve con el scroll. */
+/** Fondo de página. */
 @Composable
-fun Modifier.fondoPagina(): Modifier {
-    val s = LocalColores.current.superficies
-    return this.background(s.pagina).rejilla(s.rejilla)
-}
+fun Modifier.fondoPagina(): Modifier = this.background(LocalColores.current.superficies.pagina)
 
-fun Modifier.rejilla(color: Color, paso: Dp = 18.dp): Modifier = drawWithCache {
-    val p = paso.toPx()
-    val puntos = ArrayList<Offset>()
-    var y = p / 2
-    while (y < size.height) {
-        var x = p / 2
-        while (x < size.width) { puntos += Offset(x, y); x += p }
-        y += p
-    }
-    val grosor = 1.7.dp.toPx()
-    onDrawBehind { drawPoints(puntos, PointMode.Points, color, strokeWidth = grosor, cap = StrokeCap.Round) }
-}
-
-/** «■ AVISOS / HOY». */
+/** Cabecera de una sección: el título en grande, una línea debajo y sus botones. */
 @Composable
-fun Marca(titulo: String, extra: String = "", modifier: Modifier = Modifier) {
-    val estilo = EstiloDato.copy(fontSize = 11.5.sp, letterSpacing = 1.8.sp)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(RedOrange))
-        Text(titulo.uppercase(), Modifier.padding(start = 9.dp), style = estilo, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-        if (extra.isNotEmpty()) {
-            Text("  /  " + extra.uppercase(), style = estilo, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
-}
-
-/** Barra de arriba de una sección: la marca a la izquierda y sus botones a la derecha. */
-@Composable
-fun BarraMarca(titulo: String, extra: String = "", acciones: @Composable RowScope.() -> Unit = {}) {
+fun CabeceraPantalla(titulo: String, detalle: String = "", modifier: Modifier = Modifier, acciones: @Composable RowScope.() -> Unit = {}) {
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().height(60.dp).padding(start = 22.dp, end = 16.dp),
+        modifier.statusBarsPadding().fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Marca(titulo, extra, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, maxLines = 1)
+            if (detalle.isNotEmpty()) {
+                Text(detalle, Modifier.padding(top = 2.dp), style = letra(15, FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = acciones)
     }
 }
 
-/** Botón redondo con línea fina: atrás, buscar, editar, llamar… */
+/** Barra de una pantalla que se abre encima de otra: volver, título y acciones. */
+@Composable
+fun BarraPantalla(
+    titulo: String,
+    alVolver: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconoVolver: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+    descripcionVolver: String = "Volver",
+    acciones: @Composable RowScope.() -> Unit = {}
+) {
+    Box(modifier.statusBarsPadding().fillMaxWidth().height(60.dp).padding(horizontal = 12.dp)) {
+        BotonRedondo(iconoVolver, descripcionVolver, alVolver, Modifier.align(Alignment.CenterStart))
+        Text(
+            titulo, Modifier.align(Alignment.Center).padding(horizontal = 104.dp), style = MaterialTheme.typography.titleSmall,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp), content = acciones)
+    }
+}
+
+/** Botón redondo de 44 dp: volver, buscar, llamar… */
 @Composable
 fun BotonRedondo(
     icono: ImageVector,
     descripcion: String,
     alPulsar: () -> Unit,
     modifier: Modifier = Modifier,
-    tam: Dp = 40.dp,
-    tamIcono: Dp = 21.dp,
+    tam: Dp = 44.dp,
+    tamIcono: Dp = 22.dp,
     habilitado: Boolean = true,
     relleno: Color? = null,
     tinta: Color? = null
@@ -153,7 +147,7 @@ fun BotonRedondo(
         Icon(
             icono, descripcion, Modifier.size(tamIcono),
             tint = when {
-                !habilitado -> s.tenue
+                !habilitado -> (tinta ?: s.tenue).copy(alpha = 0.4f)
                 tinta != null -> tinta
                 else -> MaterialTheme.colorScheme.onSurface
             }
@@ -161,95 +155,32 @@ fun BotonRedondo(
     }
 }
 
-/** Etiqueta en mayúsculas monoespaciada. */
+/** Una línea de apoyo: lo que acompaña a un título o a un dato. */
 @Composable
-fun Dato(texto: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, tam: Float = 10.5f, peso: FontWeight = FontWeight.Medium) {
+fun Dato(texto: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, tam: Float = 14f, peso: FontWeight = FontWeight.Medium) {
     Text(
-        texto.uppercase(), modifier, maxLines = 1,
-        style = EstiloDato.copy(fontSize = tam.sp, fontWeight = peso),
+        texto, modifier, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = letra(tam, peso),
         color = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else color
     )
 }
 
-/** Cabecera de bloque: «REGISTRO ······ 2». */
+/** Título de un bloque de la pantalla («Después», «Hecho hoy») y, a la derecha, su cuenta. */
 @Composable
 fun CabeceraDato(titulo: String, modifier: Modifier = Modifier, extra: String = "", alerta: Boolean = false) {
     val s = LocalColores.current.superficies
-    Row(modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (alerta) Box(Modifier.padding(end = 8.dp).size(6.dp).clip(CircleShape).background(RedOrange))
-        Dato(titulo, Modifier.weight(1f), color = if (alerta) s.acentoTexto else Color.Unspecified)
-        if (extra.isNotEmpty()) Dato(extra)
-    }
-}
-
-data class Kpi(val valor: String, val nombre: String, val alerta: Boolean = false, val activo: Boolean = false, val alPulsar: (() -> Unit)? = null)
-
-/** Cifras en fila con separadores finos, como un panel de instrumentos. */
-@Composable
-fun FilaKpi(kpis: List<Kpi>, modifier: Modifier = Modifier) {
-    val s = LocalColores.current.superficies
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .drawBehind {
-                val g = 1.dp.toPx()
-                drawRect(s.borde, Offset.Zero, Size(size.width, g))
-                drawRect(s.borde, Offset(0f, size.height - g), Size(size.width, g))
-            }
-    ) {
-        kpis.forEachIndexed { n, k ->
-            if (n > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(s.borde))
-            val fondo by animateColorAsState(if (k.activo) s.tinte else Color.Transparent, Muelles.suave(), label = "kpi")
-            Column(
-                Modifier
-                    .weight(1f)
-                    .background(fondo)
-                    .then(if (k.alPulsar != null) Modifier.clickable(role = Role.Button, onClick = k.alPulsar) else Modifier)
-                    .padding(start = if (n == 0) 6.dp else 12.dp, top = 11.dp, bottom = 11.dp, end = 4.dp)
-            ) {
-                val color = if (k.alerta) s.acentoTexto else MaterialTheme.colorScheme.onSurface
-                val estilo = TextStyle(fontFamily = SpaceGrotesk, fontSize = 25.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
-                val entero = k.valor.toIntOrNull()
-                if (entero != null) Cifra(entero, estilo, color, relleno = k.valor.length) else Text(k.valor, style = estilo, color = color)
-                Dato(k.nombre, Modifier.padding(top = 4.dp), tam = 9f, color = if (k.activo) s.acentoTexto else Color.Unspecified)
-            }
-        }
-    }
-}
-
-/** Anillo de progreso: el arco se llena al entrar. */
-@Composable
-fun Anillo(hechos: Int, total: Int, modifier: Modifier = Modifier, tam: Dp = 88.dp, nombre: String = "hechos") {
-    val s = LocalColores.current.superficies
-    val objetivo = if (total <= 0) 0f else hechos.toFloat() / total
-    val mov = LocalMovimiento.current
-    val p = remember { Animatable(if (mov) 0f else objetivo) }
-    LaunchedEffect(objetivo) {
-        if (mov) p.animateTo(objetivo, tween(1100, delayMillis = 150, easing = FastOutSlowInEasing)) else p.snapTo(objetivo)
-    }
-    Box(
-        modifier.size(tam).drawBehind {
-            val g = 4.dp.toPx()
-            val r = Size(size.width - g, size.height - g)
-            drawArc(s.borde, 0f, 360f, false, Offset(g / 2, g / 2), r, style = Stroke(g))
-            if (p.value > 0f) drawArc(RedOrange, -90f, 360f * p.value, false, Offset(g / 2, g / 2), r, style = Stroke(g, cap = StrokeCap.Round))
-        },
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                "$hechos/$total",
-                style = TextStyle(fontFamily = SpaceGrotesk, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
-            )
-            Dato(nombre, Modifier.padding(top = 2.dp), tam = 8.5f)
-        }
+    Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            titulo, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
+            color = if (alerta) s.acentoTexto else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
+        )
+        if (extra.isNotEmpty()) Text(extra, style = EstiloMono, color = s.tenue, maxLines = 1)
     }
 }
 
 /** Punto de estado con su halo; si está vivo, el halo respira. */
 @Composable
-fun PuntoVivo(color: Color, modifier: Modifier = Modifier, vivo: Boolean = false, tam: Dp = 7.dp) {
+fun PuntoVivo(color: Color, modifier: Modifier = Modifier, vivo: Boolean = false, tam: Dp = 8.dp) {
     val mov = LocalMovimiento.current && vivo
     val f = if (mov) {
         val t = rememberInfiniteTransition(label = "punto")
@@ -265,50 +196,53 @@ fun PuntoVivo(color: Color, modifier: Modifier = Modifier, vivo: Boolean = false
     )
 }
 
-/** Interruptor fino: pista naranja y bola oscura cuando está encendido. */
+/** Interruptor: pista naranja y bola oscura cuando está encendido. */
 @Composable
 fun Interruptor(activo: Boolean, alCambiar: (Boolean) -> Unit, habilitado: Boolean = true, descripcion: String = "") {
     val s = LocalColores.current.superficies
-    val x by animateDpAsState(if (activo) 21.dp else 3.dp, Muelles.deslizar(), label = "bola")
-    val pista by animateColorAsState(if (activo) RedOrange else if (s.oscuro) s.borde else Color(0xFFE3E3E6), Muelles.suave(), label = "pista")
-    val bola by animateColorAsState(if (activo) Color(0xFF141416) else if (s.oscuro) s.tenue else Color.White, Muelles.suave(), label = "bolaColor")
+    val x by animateDpAsState(if (activo) 23.dp else 3.dp, Muelles.deslizar(), label = "bola")
+    val pista by animateColorAsState(if (activo) RedOrange else s.segmento, Muelles.suave(), label = "pista")
+    val bola by animateColorAsState(if (activo) TintaNaranja else if (s.oscuro) Color(0xFFC2C2C8) else Color.White, Muelles.suave(), label = "bolaColor")
     Box(
         Modifier
-            .size(46.dp, 28.dp)
+            .size(50.dp, 30.dp)
             .alpha(if (habilitado) 1f else 0.4f)
             .clip(CircleShape)
             .background(pista)
             .toggleable(activo, enabled = habilitado, role = Role.Switch, onValueChange = alCambiar)
             .then(if (descripcion.isNotEmpty()) Modifier.semantics { contentDescription = descripcion } else Modifier)
     ) {
-        Box(Modifier.offset(x = x, y = 3.dp).size(22.dp).clip(CircleShape).background(bola))
+        Box(Modifier.offset(x = x, y = 3.dp).size(24.dp).clip(CircleShape).background(bola))
     }
 }
 
-/** Segmentado monoespaciado; la pieza elegida se desliza con muelle. */
+/** Elegir una de pocas cosas: la pieza elegida se desliza con muelle. */
 @Composable
-fun Segmentado(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, modifier: Modifier = Modifier, ancho: Dp = 60.dp) {
+fun Segmentado(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, modifier: Modifier = Modifier, ancho: Dp = 76.dp) {
     val s = LocalColores.current.superficies
     val forma = RoundedCornerShape(14.dp)
     val x by animateDpAsState(ancho * elegida, Muelles.deslizar(), label = "segmento")
-    Box(modifier.height(36.dp).clip(forma).background(s.item).border(1.dp, s.borde, forma)) {
-        Box(Modifier.offset(x = x).width(ancho).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.secondaryContainer))
+    Box(modifier.height(44.dp).clip(forma).background(s.relieve)) {
+        Box(
+            Modifier.offset(x = x).width(ancho).fillMaxHeight().padding(3.dp).clip(RoundedCornerShape(11.dp))
+                .background(if (s.oscuro) Color(0xFF4A4A50) else Color.White)
+        )
         Row(Modifier.fillMaxHeight()) {
             opciones.forEachIndexed { n, t ->
                 val sel = n == elegida
                 val color by animateColorAsState(
-                    if (sel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, Muelles.suave(), label = "c"
+                    if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, Muelles.suave(), label = "c"
                 )
                 Box(
-                    Modifier.width(ancho).fillMaxHeight().clickable(role = Role.Tab) { alElegir(n) },
+                    Modifier.width(ancho).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { alElegir(n) },
                     contentAlignment = Alignment.Center
-                ) { Dato(t, color = color, tam = 10f) }
+                ) { Text(t, color = color, style = letra(14, if (sel) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1) }
             }
         }
     }
 }
 
-/** Ficha de elección: línea fina, y rellena en Matte Black (Off-White en oscuro) al elegirla. */
+/** Ficha de elección: gris suave, y en tinta (clara en oscuro) al elegirla. */
 @Composable
 fun Pastilla(
     texto: String,
@@ -319,28 +253,102 @@ fun Pastilla(
     alPulsar: () -> Unit
 ) {
     val s = LocalColores.current.superficies
-    val fondo by animateColorAsState(if (elegida) MaterialTheme.colorScheme.secondaryContainer else s.item, Muelles.suave(), label = "f")
+    val fondo by animateColorAsState(if (elegida) MaterialTheme.colorScheme.secondaryContainer else s.relieve, Muelles.suave(), label = "f")
     val tinta by animateColorAsState(
         if (elegida) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface, Muelles.suave(), label = "t"
     )
     val i = remember { MutableInteractionSource() }
     Row(
         modifier
-            .height(38.dp)
+            .height(42.dp)
             .presionable(i, 0.94f)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(14.dp))
             .background(fondo)
-            .border(1.dp, if (elegida) fondo else s.borde, CircleShape)
             .clickable(i, LocalIndication.current, role = Role.RadioButton, onClick = alPulsar)
             .padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        if (icono != null) Icon(icono, null, Modifier.size(16.dp), tint = tinta)
-        Text(
-            texto, color = tinta, maxLines = 1,
-            style = if (mono) EstiloMono.copy(fontSize = 13.sp) else MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium, fontSize = 13.5.sp)
-        )
+        if (icono != null) Icon(icono, null, Modifier.size(17.dp), tint = tinta)
+        Text(texto, color = tinta, maxLines = 1, style = letra(14.5, FontWeight.Medium, cifras = mono))
+    }
+}
+
+/** Marca pequeña que no se toca: «Urgente», «Por correo», «3 fotos». */
+@Composable
+fun Etiqueta(texto: String, modifier: Modifier = Modifier, icono: ImageVector? = null, tinta: Color = Color.Unspecified, fondo: Color = Color.Unspecified) {
+    val s = LocalColores.current.superficies
+    val t = if (tinta == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else tinta
+    Row(
+        modifier.height(30.dp).clip(RoundedCornerShape(10.dp)).background(if (fondo == Color.Unspecified) s.relieve else fondo).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (icono != null) Icon(icono, null, Modifier.size(15.dp), tint = t)
+        Text(texto, color = t, style = EstiloEtiqueta, maxLines = 1)
+    }
+}
+
+/** El botón de la acción principal: naranja con letra casi negra. Si no es el principal, gris suave. */
+@Composable
+fun BotonPildora(
+    texto: String,
+    icono: ImageVector?,
+    alPulsar: () -> Unit,
+    modifier: Modifier = Modifier,
+    principal: Boolean = true,
+    alto: Dp = 52.dp,
+    habilitado: Boolean = true
+) {
+    val s = LocalColores.current.superficies
+    val i = remember { MutableInteractionSource() }
+    val forma = RoundedCornerShape(if (alto >= 52.dp) 18.dp else 16.dp)
+    val tinta = if (principal) TintaNaranja else MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier
+            .height(alto)
+            .alpha(if (habilitado) 1f else 0.4f)
+            .presionable(i, 0.96f)
+            .clip(forma)
+            .background(if (principal) RedOrange else s.relieve)
+            .clickable(i, LocalIndication.current, enabled = habilitado, role = Role.Button, onClick = alPulsar)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (icono != null) Icon(icono, null, Modifier.padding(end = 8.dp).size(19.dp), tint = tinta)
+        Text(texto, color = tinta, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Botón secundario de 48 dp. */
+@Composable
+fun BotonLinea(texto: String, icono: ImageVector?, alPulsar: () -> Unit, modifier: Modifier = Modifier) =
+    BotonPildora(texto, icono, alPulsar, modifier, principal = false, alto = 48.dp)
+
+/** Campo de búsqueda. */
+@Composable
+fun Buscador(texto: String, alCambiar: (String) -> Unit, modifier: Modifier = Modifier, ayuda: String = "Cliente, dirección, referencia…", foco: FocusRequester? = null) {
+    val s = LocalColores.current.superficies
+    Row(
+        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(s.relieve).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = s.tenue, modifier = Modifier.size(20.dp))
+        Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            if (texto.isEmpty()) Text(ayuda, color = s.tenue, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicTextField(
+                texto, alCambiar, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(RedOrange),
+                modifier = Modifier.fillMaxWidth().then(if (foco != null) Modifier.focusRequester(foco) else Modifier)
+            )
+        }
+        if (texto.isNotEmpty()) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Borrar búsqueda") { alCambiar("") },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Rounded.Close, "Borrar búsqueda", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
 }
 
@@ -366,6 +374,12 @@ fun ahoraVivo(base: LocalDateTime): LocalDateTime {
 fun hhmmss(d: Duration): String {
     val s = maxOf(0L, d.seconds)
     return "%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
+}
+
+/** «41:27», y con horas «1:41:27»: lo que se lee de un vistazo. */
+fun crono(d: Duration): String {
+    val s = maxOf(0L, d.seconds)
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
 }
 
 /**
@@ -399,12 +413,15 @@ fun TextoRodante(partes: List<Pair<String, Color>>, estilo: TextStyle, modifier:
     }
 }
 
-/** Tiempo desde [desde] que corre al segundo: «00:41» y los segundos en otro color. */
+/** Tiempo desde [desde], que corre al segundo. [corto]: «41:27» en vez de «00:41:27». */
 @Composable
-fun Cronometro(desde: java.time.Instant?, base: LocalDateTime, estilo: TextStyle, color: Color, colorSegundos: Color, modifier: Modifier = Modifier) {
+fun Cronometro(
+    desde: java.time.Instant?, base: LocalDateTime, estilo: TextStyle, color: Color, colorSegundos: Color = color,
+    modifier: Modifier = Modifier, corto: Boolean = false
+) {
     val t = ahoraVivo(base)
     val d = if (desde == null) Duration.ZERO else Duration.between(desde, t.atZone(java.time.ZoneId.systemDefault()).toInstant())
-    val texto = hhmmss(d)
+    val texto = if (corto) crono(d) else hhmmss(d)
     TextoRodante(listOf(texto.dropLast(3) to color, texto.takeLast(3) to colorSegundos), estilo, modifier)
 }
 
@@ -423,14 +440,13 @@ fun FranjaActualizacion(estado: io.github.dadoga31.avisos.EstadoActualizacion, a
         else -> return
     }
     val s = LocalColores.current.superficies
-    val naranja = Color(0xFFFF6A33)
-    val forma = RoundedCornerShape(18.dp)
+    val forma = RoundedCornerShape(20.dp)
     val descargando = e as? io.github.dadoga31.avisos.EstadoActualizacion.Descargando
-    Column(modifier.fillMaxWidth().clip(forma).background(s.heroe).border(1.dp, if (s.oscuro) s.borde else Color.Transparent, forma)) {
-        Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.fillMaxWidth().clip(forma).background(s.heroe)) {
+        Row(Modifier.padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             PuntoVivo(RedOrange, vivo = true)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Dato("Nueva versión ${v.nombre}", color = naranja, peso = FontWeight.SemiBold)
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text("Versión ${v.nombre} disponible", color = s.sobreHeroe, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     when (e) {
                         is io.github.dadoga31.avisos.EstadoActualizacion.Descargando -> "Descargando…"
@@ -438,30 +454,20 @@ fun FranjaActualizacion(estado: io.github.dadoga31.avisos.EstadoActualizacion, a
                         is io.github.dadoga31.avisos.EstadoActualizacion.Fallo -> e.mensaje
                         else -> "Se descarga e instala desde aquí"
                     },
-                    Modifier.padding(top = 3.dp), color = s.sobreHeroeSuave, style = MaterialTheme.typography.bodySmall, maxLines = 1
+                    Modifier.padding(top = 2.dp), color = s.sobreHeroeSuave, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
             if (descargando != null) {
-                Text(
-                    "${(descargando.progreso * 100).toInt()} %", Modifier.padding(horizontal = 10.dp),
-                    style = EstiloMono.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = s.sobreHeroe
-                )
+                Text("${(descargando.progreso * 100).toInt()} %", Modifier.padding(horizontal = 10.dp), style = letra(16, FontWeight.SemiBold, cifras = true), color = s.sobreHeroe)
             } else {
-                val i = remember { MutableInteractionSource() }
-                Box(
-                    Modifier.height(40.dp).presionable(i, 0.94f).clip(CircleShape).background(RedOrange)
-                        .clickable(i, LocalIndication.current, role = Role.Button, onClick = alPulsar).padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        when (e) {
-                            is io.github.dadoga31.avisos.EstadoActualizacion.Lista -> "Instalar"
-                            is io.github.dadoga31.avisos.EstadoActualizacion.Fallo -> "Reintentar"
-                            else -> "Actualizar"
-                        },
-                        color = Color(0xFF141416), style = MaterialTheme.typography.titleSmall
-                    )
-                }
+                BotonPildora(
+                    when (e) {
+                        is io.github.dadoga31.avisos.EstadoActualizacion.Lista -> "Instalar"
+                        is io.github.dadoga31.avisos.EstadoActualizacion.Fallo -> "Reintentar"
+                        else -> "Actualizar"
+                    },
+                    null, alPulsar, alto = 44.dp
+                )
             }
         }
         if (descargando != null) {
@@ -469,20 +475,6 @@ fun FranjaActualizacion(estado: io.github.dadoga31.avisos.EstadoActualizacion, a
                 Box(Modifier.fillMaxHeight().fillMaxWidth(descargando.progreso.coerceIn(0f, 1f)).background(RedOrange))
             }
         }
-    }
-}
-
-/** Botón en cápsula con línea fina, sobre fondo claro u oscuro de página. */
-@Composable
-fun BotonLinea(texto: String, icono: ImageVector?, alPulsar: () -> Unit, modifier: Modifier = Modifier) {
-    val i = remember { MutableInteractionSource() }
-    Row(
-        modifier.height(46.dp).presionable(i, 0.96f).tarjeta(CircleShape)
-            .clickable(i, LocalIndication.current, role = Role.Button, onClick = alPulsar).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
-    ) {
-        if (icono != null) Icon(icono, null, Modifier.padding(end = 8.dp).size(18.dp))
-        Text(texto, style = MaterialTheme.typography.titleSmall, maxLines = 1)
     }
 }
 

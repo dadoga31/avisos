@@ -14,9 +14,11 @@ móvil **Android**, instalada con la APK de este repo.
   servicio de correo, el widget y las notificaciones (Java en `android/`) se
   aprovechan.
 - Los avisos de la APK web actual no se migran: el usuario acepta perderlos.
-- El diseño aprobado está en `diseno/`: maquetas Material 3 Expressive con
-  menú flotante, paleta, icono (escudo con ✓) y los criterios de uso que tiene
-  que cumplir. Léelo antes de escribir una pantalla.
+- El diseño vigente es «Foco» (4.0.0): el usuario aprobó su maqueta
+  (`diseno/foco/`) y cómo queda en la app está en `diseno/capturas-app/`.
+  Mira esas capturas antes de escribir una pantalla. En `diseno/README.md`
+  siguen el icono (escudo con ✓) y los criterios de uso; las maquetas
+  Material 3 de `diseno/capturas/` son historia.
 - Se compila aquí: el entorno «avisos» instala el Android SDK al arrancar
   (`/root/android-sdk`, y escribe `android/local.properties`). Luego
   `cd android && ./gradlew assembleRelease`. El workflow `apk.yml` además
@@ -32,25 +34,33 @@ móvil **Android**, instalada con la APK de este repo.
   cadena de herramientas: no las subas sin necesidad.
 - `datos/`: `Modelo.kt` (mismos campos y valores que la web, para poder
   importar sus copias), `BaseDatos.kt` (Room), `Reglas.kt` (reglas puras:
-  grupos, línea de tiempo y bandejas de la Agenda, panel de Hechos, siguiente
-  aviso, búsqueda, referencias, textos),
-  `Repositorio.kt` (todo cambio pasa por aquí: referencia, cierre, inicio,
-  widget) y `Ajustes.kt`. `ui/`: `Tema.kt` (paleta de `diseno/tokens2.css` y
-  colores de estado), `Piezas.kt` (rejilla de puntos, marca, botones
-  redondos, cifras, anillo, interruptor, segmentado, relojes), `Armazon.kt`
-  (dock flotante), `Agenda.kt`, `Ficha.kt`, `Formulario.kt`, `Secciones.kt`
-  (Hechos, Equipo, Ajustes), `Navegacion.kt`. `correo/` y `WidgetAvisos.java`
-  vienen de antes.
+  lo que enseña «Hoy», grupos de «Avisos», lo nuevo por correo, horas de la
+  hoja de cierre, panel del Resumen, siguiente aviso, búsqueda, referencias,
+  textos), `Repositorio.kt` (todo cambio pasa por aquí: referencia, cierre,
+  inicio, «me lo quedo», widget) y `Ajustes.kt`. `ui/`: `Tema.kt` (paleta,
+  letra Geist y colores de estado), `Piezas.kt` (cabeceras, botones, fichas,
+  interruptor, segmentado, buscador, relojes), `Comun.kt` (fila de aviso,
+  tarjetas, avatar), `Armazon.kt` (barra de abajo, cápsula de lo que está en
+  curso y menú del +), `Hoy.kt`, `Avisos.kt`, `Deslizable.kt`, `Ficha.kt`,
+  `Cierre.kt` (hoja de cierre y celebración), `Formulario.kt`, `Secciones.kt`
+  (Resumen, Más, Equipo), `Correo.kt`, `Redactar.kt`, `Navegacion.kt`.
+  `correo/` y `WidgetAvisos.java` vienen de antes.
 - Las pantallas no tienen estado propio de datos: reciben avisos y acciones.
   Así se prueban y se capturan sin base de datos.
 - Pruebas: `cd android && ./gradlew testDebugUnitTest`. `ReglasTest` (JVM),
   `RepositorioTest` (Robolectric + Room en memoria), `ActualizadorTest`,
-  `BorrarTest`, `FirmaTest`, `EnviadorCorreoTest`, `HilosTest`, `GestosTest` (Compose: deslizar para cerrar, en curso,
-  deslizar y cancelar en la línea, la semana y el dock) y
-  `CapturasTest` (Roborazzi, con `-Proborazzi.test.record=true`): deja en
-  `diseno/capturas-app/` cada pantalla en claro y oscuro a tamaño Pixel 7.
-  Tras un cambio visual, mira esas capturas. Sin «ñ» ni tildes en los nombres
-  de las pruebas: el compilador no sabe escribir esas clases en disco.
+  `BorrarTest` y `CierreTest` (la app entera: borrar desde la ficha y cerrar
+  pasando por la hoja), `FirmaTest`, `EnviadorCorreoTest`, `HilosTest`,
+  `GestosTest` (Compose: la tarjeta de «Hoy» con «Hecho» y «Empezar», lo que
+  llega por correo, deslizar filas, la hoja de cierre, la ficha, «Avisos» y la
+  barra) y `CapturasTest` (Roborazzi, con `-Proborazzi.test.record=true`):
+  deja en `diseno/capturas-app/` cada pantalla en claro y oscuro a tamaño
+  Pixel 7. Tras un cambio visual, mira esas capturas (borra antes las `.png`
+  si cambias nombres: las viejas no se quitan solas). Sin «ñ» ni tildes en los
+  nombres de las pruebas: el compilador no sabe escribir esas clases en disco.
+  Maven Central a veces contesta 429 desde aquí: si Gradle no baja algo,
+  reintenta o usa el espejo `maven-central.storage-download.googleapis.com`
+  desde un `~/.gradle/init.d` (no lo metas en el repo).
 - Al publicar una APK nueva sube `versionCode` y `versionName` en
   `app/build.gradle`. Se firma con `keystore/depuracion.keystore`, la de
   siempre: con otra firma Android no deja actualizar la app instalada.
@@ -106,7 +116,7 @@ móvil **Android**, instalada con la APK de este repo.
   `versionName` de `app/build.gradle`. `Actualizador` lo mira al abrir y al
   volver a la app (como mucho cada 30 min) y dos veces al día con una alarma
   inexacta (`ReceptorActualizacion`); si hay una más nueva saca una
-  notificación por versión y una franja en la Agenda y en Ajustes. «Actualizar»
+  notificación por versión y una franja en «Hoy» y en «Más». «Actualizar»
   baja la APK a `cache/actualizacion/`, comprueba que es de esta app y más
   nueva, y abre el instalador del sistema (FileProvider). La primera vez
   Android pide permitir que Avisos instale apps (`REQUEST_INSTALL_PACKAGES`):
@@ -133,63 +143,84 @@ móvil **Android**, instalada con la APK de este repo.
   `adjuntos/<aviso>/`. La cámara va por `TakePicture` con un fichero en
   `cache/camara/` (FileProvider): sin permiso de cámara. Si alguna librería
   metiera `CAMERA` en el manifiesto, habría que pedirlo antes de abrirla.
-- Estilo (3.4.0), pedido por el usuario: minimalista y «tech futurista» con
-  su paleta Off-White #F9F9F9, Matte Black #28282B y Red Orange #FF4200. La
-  interfaz es neutra; el naranja va en acciones y en lo que está en curso.
-  #FF4200 no llega al contraste mínimo para texto pequeño (3,3:1 sobre el
-  Off-White): los botones naranjas llevan letra casi negra y el texto naranja
-  pequeño usa `Superficies.acentoTexto`. Space Grotesk (títulos, cifras,
-  botones) y JetBrains Mono (referencias, horas, etiquetas en mayúsculas), en
-  `res/font` con su licencia OFL en `android/licencias-fuentes/`. Líneas finas
-  en vez de sombras (`Modifier.tarjeta`). Menú y barra de la ficha de cristal
-  con Haze 1.0.2 (desenfoque en Android 12+, translúcido antes).
-- UI «tech minimal» (3.5.0): el usuario pidió cambiar la interfaz entera, no
-  solo los colores (la 3.4.0 seguía con las listas de siempre). Concepto
-  aprobado antes de escribirla. Fondo con rejilla de puntos fija
-  (`fondoPagina`), marca «■ SECCIÓN / extra» arriba, etiquetas en mono y
-  mayúsculas (`Dato`), cifras en fila con líneas (`FilaKpi`) y tarjetas
-  oscuras con halo para lo importante. Dock de solo iconos con el + naranja en
-  el centro (siempre crea un aviso; añadir técnico está en Equipo) y un punto
-  que se desliza bajo la sección.
-  - Agenda (3.6.1, `ui/Linea.kt`): lo que está en curso va arriba en
-    tarjetas oscuras grandes (cronómetro, cliente, dirección, Llamar, Ir, Hecho
-    y «⋯» con En espera y Cancelar), de lado si hay varias. Antes iba dentro de
-    la línea a escala y con varios a la vez salían columnas estrechas donde no
-    se leía nada (queja del usuario): no volver a eso. La línea del día
-    (`Reglas.linea`, sin lo que está en curso) es un raíl: hora a la izquierda,
-    un punto por aviso, cada aviso a todo el ancho, «Libre · 1 h 30» en los
-    huecos de 45 min o más y la hora de ahora en naranja. Lo hecho ese día sale
-    apagado, lo cancelado no sale. Debajo, «Sin hora» (`sinHora`), «Sin fecha»
-    (`sinFecha`) y «Próximos»: así todo aviso abierto sigue saliendo en algún
-    sitio. Vencidos en una barra arriba. El siguiente aviso lleva Llamar e Ir
-    (criterio 1). Tocar una cifra o la lupa la convierte en búsqueda; Atrás
-    cierra la búsqueda y luego vuelve a hoy.
-  - Deslizar (`Deslizable`): a la izquierda descubre Cancelar y Hecho, y
-    deslizar del todo es hecho; a la derecha, en curso (o en espera). Cancelar
-    pone el aviso en cancelado y lo borra cuando se va el aviso de abajo, salvo
-    «Deshacer» (pedido por el usuario: cancelar = borrar). Con TalkBack son
-    acciones de la fila.
+- UI «Foco» (4.0.0). El usuario dijo que no usaba la app porque la interfaz
+  no le resultaba cómoda y pidió cambiarla entera («moderna y tecnológica»,
+  con movimiento, «que quiera usar todos los días»). Aprobó la maqueta de
+  `diseno/foco/` con dos ajustes: el correo va lo primero y «Hecho» se puede
+  dar sin pasar por «Empezar». Lo que hay que respetar:
+  - Paleta del usuario (3.4.0): Off-White #F9F9F9, Matte Black #28282B y Red
+    Orange #FF4200, en claro y oscuro. La interfaz es neutra; el naranja va en
+    la acción principal y en lo que está en curso. #FF4200 no llega al
+    contraste mínimo para texto pequeño (3,3:1 sobre el Off-White): los
+    botones naranjas llevan letra casi negra (`TintaNaranja`) y el texto
+    naranja pequeño usa `Superficies.acentoTexto`. «Material You» ya no se
+    ofrece: `AvisosTema` ignora ese ajuste.
+  - Letra Geist (`res/font`, licencia OFL en `android/licencias-fuentes/`),
+    cifras tabulares (`letra(..., cifras = true)`). Texto en frase, de 13 sp
+    para arriba: nada de etiquetas en mayúsculas ni mono, ni rejilla de puntos
+    (eso era la 3.5.0 y es lo que no le resultaba cómodo). Todo lo que se toca
+    mide 44 dp o más. Líneas finas en vez de sombras (`Modifier.tarjeta`).
+  - Secciones: Hoy · Avisos · **+** · Resumen · Más (`Seccion`), en una barra
+    flotante de cristal (Haze 1.0.2: desenfoque en Android 12+, translúcida
+    antes) con el nombre bajo cada icono y una pastilla que se desliza. El +
+    siempre crea un aviso. Los enlaces de antes (`#/agenda` del widget,
+    `hechos`, `equipo`, `ajustes`) los traduce `Seccion.deEnlace`. Equipo y
+    Correo se abren desde «Más».
+  - «Hoy» (`Reglas.hoy`): una sola cosa en grande. La tarjeta es del aviso en
+    curso (se inunda de naranja, cronómetro, Llamar, Ir, «⋯» y «Terminar») o,
+    si no hay nada en marcha, del siguiente (oscura, su hora, Llamar, Ir,
+    «Hecho» y «Empezar»). Con varios en curso se pasan de lado. Debajo:
+    «Nuevos por correo» (`Reglas.nuevoPorCorreo`: llegó por correo, pendiente
+    y de nadie) con «Responder» y «Me lo quedo»; «Después»; «Sin fecha»;
+    «Hecho hoy». Vencidos y «más adelante» solo se cuentan y llevan a
+    «Avisos». Cada aviso sale en un solo sitio.
+  - «Avisos»: el buscador siempre arriba, fichas (Todos, Pendientes, Hechos,
+    Vencidos…) y todo aviso abierto en algún grupo («Requieren atención», «En
+    curso» y los de `Reglas.grupos`). Buscar enseña abiertos y cerrados. Atrás
+    quita el filtro. Desde «Hoy» se llega con `FiltroAvisos`.
+  - Fuera de «Hoy», lo que está en curso sigue a un toque en una cápsula
+    naranja sobre la barra (`MarcoSeccion(enCurso = …)`).
+  - Cerrar: «Hecho» y «Terminar» abren la hoja de cierre (`HojaCierre`): horas
+    con − y + de cuarto en cuarto, ya puestas (`Reglas.horasTrabajadas`: lo
+    apuntado más el cronómetro, que solo cuenta mientras está en curso), qué
+    se ha hecho (se puede dictar) y foto. Al cerrar, `Celebracion` y luego el
+    aviso de abajo con «Deshacer». Deslizar una fila del todo sigue siendo
+    cerrar sin hoja. El usuario cierra el aviso en el momento en que lo hace,
+    muchas veces sin haberlo empezado: no escondas «Hecho» tras «Empezar».
+  - Deslizar filas (`Deslizable`): a la izquierda descubre Cancelar y Hecho, y
+    deslizar del todo es hecho; a la derecha, empezar (o en espera). Cancelar
+    pone el aviso en cancelado y lo borra cuando se va el aviso de abajo,
+    salvo «Deshacer» (pedido por el usuario: cancelar = borrar). Con TalkBack
+    son acciones de la fila.
+  - Ficha: sube desde abajo y la pantalla de detrás se aleja. Título, fichas
+    de estado (tocarla abre la hoja de estados), fecha y prioridad; si el
+    aviso vino por correo, lo primero es el correo con «Responder» y
+    «Reenviar» (el usuario contestaba desde Outlook: aquí tiene que ser más
+    cómodo); cliente con Llamar, WhatsApp y Cómo llegar; detalles; fotos;
+    actividad con la nota en línea. Abajo, barra flotante: «Hecho» y «Empezar
+    trabajo», o cronómetro y «Terminar», o «Descartar» y «Me lo quedo» si
+    acaba de llegar por correo, o «Reabrir».
   - Al borrar desde la ficha, la ficha solo vuelve atrás si es la pantalla de
-    delante: si no, mientras salía volvía otra vez, se llevaba la Agenda y la
-    app se quedaba en blanco (fallo de la 3.6.0, lo prueba `BorrarTest`).
-  - Ficha = hoja de misión: pasos del estado (tocar abre la hoja), cronómetro
-    o cuenta atrás en tarjeta oscura (`Cronometro`, dígitos que ruedan),
-    rejilla de datos, acciones redondas, registro (alta, inicio, notas,
-    cierre) y abajo «Desliza para empezar / cerrar» (al 80 % vibra; con
-    TalkBack es un botón).
-  - Formulario en campos numerados 01–07, prioridad en barras de señal.
+    delante: si no, mientras salía volvía otra vez, se llevaba la pantalla de
+    detrás y la app se quedaba en blanco (fallo de la 3.6.0, lo prueba
+    `BorrarTest`).
+  - Nuevo aviso: cuatro preguntas (qué pasa, con dictado; cliente, que
+    rellena dirección y teléfono del anterior; cuándo; para quién) y «Más
+    detalles» plegado. Al crear vuelve atrás y lo dice abajo con «Ver».
+  - Las fotos (cámara y galería) se piden desde la ficha y desde la hoja de
+    cierre: los lanzadores viven en `AppAvisos` y recuerdan para qué aviso son.
   - Relojes: `ahoraVivo` da la hora al segundo; `LocalRelojVivo = false` la
     congela en las capturas y en `GestosTest` (si no, nunca quedan quietas).
-  - Los avisos de ejemplo están pensados para la línea: en curso a las 09:00,
-    uno hecho a las 08:42, otro a las 11:30 y un vencido de ayer.
+  - Los avisos de ejemplo: uno en curso desde las 09:00, uno hecho a las
+    08:42, otro a las 11:30 y un vencido de ayer.
 - Movimiento (`ui/Movimiento.kt`): muelles comunes, pulsar que encoge,
   entrada escalonada solo al abrir la pantalla, cifras que cuentan, el pulso
-  de lo que está en curso, el indicador del menú que se desliza, vibración al
-  pasar el umbral del deslizamiento y la ficha que crece desde su fila
-  (`Modifier.compartido`, título con la misma clave en la fila y la ficha).
-  Atrás predictivo activado. `LocalMovimiento` lo apaga todo: con «Quitar
-  animaciones» del sistema y en las capturas (el pulso es infinito y si no la
-  captura no termina).
+  de lo que está en curso, la pastilla de la barra que se desliza, vibración
+  al pasar el umbral del deslizamiento, la tarjeta que se inunda de naranja al
+  empezar y la celebración al cerrar. Atrás predictivo activado.
+  `LocalMovimiento` lo apaga todo: con «Quitar animaciones» del sistema y en
+  las capturas (el pulso es infinito y si no la captura no termina; la
+  celebración, sin movimiento, no sale).
 - Widget (3.3.0): `WidgetAvisos.vistas` lo pinta con lo que deja
   `AvisosApp.publicarResumen` (hoy, vencidos, hechos, siguiente). Cada
   refresco de Android (30 min) llama a `AvisosApp.recalcular` para que no se

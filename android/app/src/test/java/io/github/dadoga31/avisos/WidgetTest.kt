@@ -59,23 +59,23 @@ class WidgetTest {
     fun `widget con lo de hoy, en claro y en oscuro`() {
         var ctx = ApplicationProvider.getApplicationContext<Context>()
         datos(ctx)
-        val v = pintar(ctx, "13-widget-claro.png")
+        val v = pintar(ctx, "27-widget-claro.png")
         assertEquals("2", v.findViewById<TextView>(R.id.widget_numero).text.toString())
         assertEquals("1 vencido", v.findViewById<TextView>(R.id.widget_vencidos).text.toString())
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.widget_siguiente).visibility)
 
         RuntimeEnvironment.setQualifiers("+night")
         ctx = ApplicationProvider.getApplicationContext()
-        pintar(ctx, "13-widget-oscuro.png")
+        pintar(ctx, "27-widget-oscuro.png")
     }
 
     @Test
     fun `con datos de otro dia no enseña numeros viejos`() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         datos(ctx, dia = "2020-01-01")
-        val v = pintar(ctx, "13-widget-sin-datos.png")
+        val v = pintar(ctx, "27-widget-sin-datos.png")
         assertEquals("–", v.findViewById<TextView>(R.id.widget_numero).text.toString())
         assertEquals(View.GONE, v.findViewById<View>(R.id.widget_siguiente).visibility)
-        File(dir, "13-widget-sin-datos.png").delete()
+        File(dir, "27-widget-sin-datos.png").delete()
     }
 }

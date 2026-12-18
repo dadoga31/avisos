@@ -1,8 +1,5 @@
 package io.github.dadoga31.avisos.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -10,49 +7,49 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Forward
-import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -73,61 +70,56 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import io.github.dadoga31.avisos.datos.Adjunto
 import io.github.dadoga31.avisos.datos.Aviso
 import io.github.dadoga31.avisos.datos.Estado
+import io.github.dadoga31.avisos.datos.Prioridad
 import io.github.dadoga31.avisos.datos.Reglas
 import io.github.dadoga31.avisos.datos.Tecnico
-import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 class AccionesFicha(
     val volver: () -> Unit = {},
     val editar: () -> Unit = {},
+    /** Cambio directo de estado (empezar, en espera, reabrir): se puede deshacer. */
     val estado: (Estado) -> Unit = {},
+    /** «Hecho» y «Terminar»: abre la hoja de cierre. */
+    val hecho: () -> Unit = {},
+    /** «Me lo quedo»: el aviso que llegó por correo pasa a ser mío. */
+    val quedar: () -> Unit = {},
+    /** «Descartar»: cancelar y borrar, con Deshacer. */
+    val descartar: () -> Unit = {},
     val horas: (Double) -> Unit = {},
     val nota: (String) -> Unit = {},
     val borrarNota: (String) -> Unit = {},
@@ -151,12 +143,13 @@ private val HHMM = DateTimeFormatter.ofPattern("HH:mm")
 private fun local(iso: String): LocalDateTime? = runCatching { Instant.parse(iso).atZone(ZoneId.systemDefault()).toLocalDateTime() }.getOrNull()
 
 /**
- * La ficha es una «hoja de misión»: los pasos del estado, el título en
- * grande, el cronómetro (o la cuenta atrás) en una tarjeta oscura, los datos
- * en rejilla, las acciones al pulgar, el registro con sus horas y, abajo,
- * deslizar para empezar o para cerrar.
+ * La ficha sube desde abajo, como una hoja, y se lee de arriba abajo en el
+ * orden en que hace falta: qué es, el correo (si vino por correo, con
+ * Responder y Reenviar), el cliente con sus tres botones, los detalles, las
+ * fotos y lo que ha ido pasando. Abajo, siempre a mano, lo que toca hacer:
+ * Hecho y Empezar, o el cronómetro y Terminar.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FichaPantalla(
     aviso: Aviso,
@@ -172,107 +165,98 @@ fun FichaPantalla(
     var pedirFecha by remember { mutableStateOf(false) }
     var pedirHora by remember { mutableStateOf<LocalDate?>(null) }
     var pedirTecnico by remember { mutableStateOf(false) }
-    var pedirNota by remember { mutableStateOf(false) }
     var confirmarBorrar by remember { mutableStateOf(false) }
     var borrarAdj by remember { mutableStateOf<Adjunto?>(null) }
     var borrarNotaId by remember { mutableStateOf<String?>(null) }
-    var menuFoto by remember { mutableStateOf(false) }
-    val s = LocalColores.current.superficies
+    val colores = LocalColores.current
+    val s = colores.superficies
     val cristal = remember { HazeState() }
+    val e = aviso.estadoE
+    val deCorreo = Plantillas.deCorreo(aviso)
+    val vencido = Reglas.vencido(aviso, hoy)
 
     Box(Modifier.fillMaxSize().fondoPagina()) {
-        Column(Modifier.fillMaxSize().haze(cristal).verticalScroll(rememberScrollState())) {
-            Box(Modifier.statusBarsPadding().fillMaxWidth().height(60.dp).padding(horizontal = 12.dp)) {
-                BotonRedondo(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", acciones.volver, Modifier.align(Alignment.CenterStart))
-                Dato(aviso.ref.ifEmpty { "Aviso" }, Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, tam = 12f, peso = FontWeight.SemiBold)
-                Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotonRedondo(Icons.Rounded.Edit, "Editar", acciones.editar)
-                    Box {
-                        BotonRedondo(Icons.Rounded.MoreHoriz, "Más", { menu = true })
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Cambiar estado") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) },
-                                onClick = { menu = false; hojaEstado = true }
-                            )
-                            if (!Plantillas.deCorreo(aviso)) DropdownMenuItem(
-                                text = { Text("Enviar por correo") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Forward, null) },
-                                onClick = { menu = false; acciones.reenviar() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Duplicar") }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
-                                onClick = { menu = false; acciones.duplicar() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Borrar") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                                onClick = { menu = false; confirmarBorrar = true }
-                            )
-                        }
+        Column(Modifier.fillMaxSize().haze(cristal).verticalScroll(rememberScrollState()).imePadding()) {
+            BarraPantalla(
+                listOf(aviso.ref, e.nombre).filter { it.isNotBlank() }.joinToString(" · "), acciones.volver,
+                iconoVolver = Icons.Rounded.KeyboardArrowDown
+            ) {
+                Box {
+                    BotonRedondo(Icons.Rounded.MoreHoriz, "Más opciones", { menu = true })
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Editar") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
+                            onClick = { menu = false; acciones.editar() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Cambiar estado") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) },
+                            onClick = { menu = false; hojaEstado = true }
+                        )
+                        if (!deCorreo) DropdownMenuItem(
+                            text = { Text("Enviar por correo") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Forward, null) },
+                            onClick = { menu = false; acciones.reenviar() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Duplicar") }, leadingIcon = { Icon(Icons.Rounded.ContentCopy, null) },
+                            onClick = { menu = false; acciones.duplicar() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Borrar") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                            onClick = { menu = false; confirmarBorrar = true }
+                        )
                     }
                 }
             }
 
-            Pasos(aviso.estadoE, Modifier.padding(start = 26.dp, end = 26.dp, top = 6.dp).entrada(0)) { hojaEstado = true }
-
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp).entrada(1)) {
-                Text(
-                    aviso.titulo.ifBlank { "(sin título)" }, Modifier.compartido("titulo-${aviso.id}"),
-                    style = TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 29.sp, lineHeight = 35.sp, letterSpacing = (-0.6).sp)
-                )
-                val donde = listOf(aviso.cliente.nombre, aviso.cliente.direccion).filter { it.isNotBlank() }.joinToString(" · ")
-                if (donde.isNotEmpty()) Dato(donde, Modifier.padding(top = 10.dp))
-            }
-
-            Heroe(aviso, ahora, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp).entrada(2))
-
-            Rejilla(aviso, tecnico, hoy, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).entrada(3),
-                alFecha = { pedirFecha = true }, alTecnico = { pedirTecnico = true }, alEditar = acciones.editar, alHoras = acciones.horas)
-
-            val c = aviso.cliente
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 20.dp).entrada(4)) {
-                Accion(Icons.Rounded.Call, "Llamar", c.telefono.isNotBlank(), Modifier.weight(1f)) { acciones.llamar(c.telefono) }
-                Accion(Icons.AutoMirrored.Rounded.Chat, "WhatsApp", c.telefono.isNotBlank(), Modifier.weight(1f)) { acciones.whatsapp(c.telefono) }
-                Accion(Icons.Rounded.NearMe, "Ir", c.direccion.isNotBlank(), Modifier.weight(1f)) { acciones.irA(c.direccion) }
-                Box(Modifier.weight(1f)) {
-                    Accion(Icons.Rounded.PhotoCamera, "Foto", true, Modifier.fillMaxWidth()) { menuFoto = true }
-                    DropdownMenu(menuFoto, { menuFoto = false }) {
-                        DropdownMenuItem(text = { Text("Cámara") }, leadingIcon = { Icon(Icons.Rounded.PhotoCamera, null) }, onClick = { menuFoto = false; acciones.camara() })
-                        DropdownMenuItem(text = { Text("Galería") }, leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) }, onClick = { menuFoto = false; acciones.galeria() })
-                    }
+            Text(
+                aviso.titulo.ifBlank { "(sin título)" }, Modifier.padding(start = Margen, end = Margen, top = 6.dp).semantics { heading() }.entrada(0),
+                style = MaterialTheme.typography.headlineLarge
+            )
+            FlowRow(
+                Modifier.padding(start = Margen, end = Margen, top = 14.dp).entrada(0),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val ce = colores.de(e)
+                FichaToque(
+                    e.nombre, iconoEstado(e), if (e == Estado.EN_CURSO) TintaNaranja else ce.texto,
+                    if (e == Estado.EN_CURSO) RedOrange else ce.fondo, "Cambiar estado"
+                ) { hojaEstado = true }
+                FichaToque(
+                    when {
+                        aviso.fecha.isEmpty() -> "Sin fecha"
+                        else -> Reglas.dia(aviso.fecha, hoy) + if (aviso.hora.isNotEmpty()) " · ${aviso.hora}" else ""
+                    },
+                    Icons.Rounded.Event, if (vencido) s.acentoTexto else MaterialTheme.colorScheme.onSurface, if (vencido) s.tinte else s.relieve, "Cambiar fecha"
+                ) { pedirFecha = true }
+                if (aviso.prioridadE == Prioridad.URGENTE || aviso.prioridadE == Prioridad.ALTA) {
+                    Box(Modifier.height(36.dp), contentAlignment = Alignment.Center) { EtiquetaPrioridad(aviso.prioridadE) }
                 }
             }
 
-            if (Plantillas.deCorreo(aviso)) {
-                CabeceraDato("Correo", extra = Plantillas.fechaCorreo(aviso))
-                Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().tarjeta(RoundedCornerShape(20.dp)).padding(16.dp)) {
-                    Dato("De", tam = 9.5f)
-                    Text(
-                        Plantillas.remitente(aviso), Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BotonPildora("Responder", Icons.AutoMirrored.Rounded.Reply, acciones.responder, Modifier.weight(1f), alto = 46.dp)
-                        BotonLinea("Reenviar", Icons.AutoMirrored.Rounded.Forward, acciones.reenviar, Modifier.weight(1f))
-                    }
-                }
-            }
+            if (deCorreo) BloqueCorreo(aviso, acciones, Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp).entrada(1))
+            BloqueCliente(aviso, acciones, Modifier.padding(start = 16.dp, end = 16.dp, top = if (deCorreo) 10.dp else 18.dp).entrada(2))
 
-            if (aviso.descripcion.isNotBlank()) {
+            if (!deCorreo && aviso.descripcion.isNotBlank()) {
                 CabeceraDato("Descripción")
-                Text(aviso.descripcion, Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyLarge)
+                Text(aviso.descripcion, Modifier.padding(horizontal = Margen), style = MaterialTheme.typography.bodyLarge)
             }
 
-            val datos = listOf("Contacto" to c.contacto, "Teléfono" to c.telefono, "Dirección" to c.direccion).filter { it.second.isNotBlank() }
-            if (datos.isNotEmpty()) {
-                CabeceraDato("Cliente", extra = c.nombre)
-                Column(Modifier.padding(horizontal = 24.dp)) {
-                    datos.forEach { (k, v) ->
-                        val accion: (() -> Unit)? = when (k) {
-                            "Teléfono" -> ({ acciones.llamar(v) })
-                            "Dirección" -> ({ acciones.irA(v) })
-                            else -> null
-                        }
-                        LineaDato(k, v, accion)
-                    }
+            CabeceraDato("Detalles")
+            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().tarjeta(RoundedCornerShape(24.dp))) {
+                FilaDetalle("Cuándo", primera = true, alPulsar = { pedirFecha = true }) {
+                    Valor(if (aviso.fecha.isEmpty()) "Sin fecha" else Reglas.dia(aviso.fecha, hoy) + if (aviso.hora.isNotEmpty()) " · ${aviso.hora}" else "", vencido)
+                }
+                FilaDetalle("Técnico", alPulsar = { pedirTecnico = true }) {
+                    Avatar(tecnico, 26)
+                    Valor(tecnico?.nombre ?: "Sin asignar", modifier = Modifier.padding(start = 8.dp))
+                }
+                FilaDetalle("Tipo", alPulsar = acciones.editar) { Valor(aviso.tipoE.nombre + " · " + aviso.sistemaE.nombre) }
+                FilaDetalle("Prioridad", alPulsar = acciones.editar) { Valor(aviso.prioridadE.nombre, aviso.prioridadE == Prioridad.URGENTE) }
+                if (aviso.duracion.isNotBlank()) FilaDetalle("Previsto", alPulsar = acciones.editar) { Valor(Reglas.horas(Reglas.duracionMin(aviso) / 60.0)) }
+                FilaDetalle("Horas trabajadas") {
+                    BotonRedondo(Icons.Rounded.Remove, "Quitar media hora", { acciones.horas(-0.5) }, tamIcono = 18.dp, habilitado = aviso.horas > 0, relleno = s.relieve)
+                    Text(Reglas.horas(aviso.horas), Modifier.widthIn(min = 64.dp), textAlign = TextAlign.Center, style = letra(16, FontWeight.SemiBold, cifras = true))
+                    BotonRedondo(Icons.Rounded.Add, "Añadir media hora", { acciones.horas(0.5) }, tamIcono = 18.dp, relleno = s.relieve)
                 }
             }
 
@@ -284,42 +268,36 @@ fun FichaPantalla(
                     val adj = fotos[i]
                     Miniatura(adj, alPulsar = { acciones.abrirAdjunto(adj) }, alMantener = { borrarAdj = adj })
                 }
-                item(key = "camara") { Hueco(Icons.Rounded.PhotoCamera, "Cámara", acciones.camara) }
-                item(key = "galeria") { Hueco(Icons.Rounded.PhotoLibrary, "Galería", acciones.galeria) }
+                item(key = "camara") { Anadir(Icons.Rounded.PhotoCamera, "Cámara", acciones.camara) }
+                item(key = "galeria") { Anadir(Icons.Rounded.PhotoLibrary, "Galería", acciones.galeria) }
             }
             if (otros.isNotEmpty()) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    otros.forEach { adj ->
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    otros.forEachIndexed { n, adj ->
                         FilaSimple(
-                            RoundedCornerShape(16.dp), if (adj.esPdf) Icons.Rounded.PictureAsPdf else Icons.Rounded.AttachFile,
+                            formaEnGrupo(n, otros.size), if (adj.esPdf) Icons.Rounded.PictureAsPdf else Icons.Rounded.AttachFile,
                             adj.nombre, tamano(adj.tam), alPulsar = { acciones.abrirAdjunto(adj) }, alMantener = { borrarAdj = adj }
-                        ) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Abrir", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        ) { Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Abrir", Modifier.size(20.dp), tint = s.tenue) }
                     }
                 }
             }
 
             val registro = registro(aviso)
-            CabeceraDato("Registro", extra = "${registro.size}")
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                registro.forEach { r -> LineaRegistro(r, hoy) { borrarNotaId = r.notaId } }
-                Row(
-                    Modifier.padding(top = 10.dp).discontinua(s.tenue, 14.dp).clip(RoundedCornerShape(14.dp))
-                        .clickable(role = Role.Button) { pedirNota = true }.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(16.dp), tint = RedOrange)
-                    Dato("Añadir nota", color = MaterialTheme.colorScheme.onSurface)
-                }
+            CabeceraDato("Actividad", extra = "${registro.size}")
+            Column(Modifier.padding(horizontal = Margen)) {
+                registro.forEachIndexed { n, r -> LineaRegistro(r, hoy, n == 0, n == registro.lastIndex) { borrarNotaId = r.notaId } }
             }
-            Spacer(Modifier.height(150.dp))
+            CampoNota(acciones.nota, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            Spacer(Modifier.height(132.dp))
         }
 
-        BarraDeslizar(aviso, cristal, acciones, Modifier.align(Alignment.BottomCenter))
+        BarraFicha(aviso, ahora, cristal, acciones, Modifier.align(Alignment.BottomCenter))
     }
 
     if (hojaEstado) {
         ModalBottomSheet(onDismissRequest = { hojaEstado = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            HojaEstado(aviso) { acciones.estado(it); hojaEstado = false }
+            /* Dar por hecho pasa siempre por la hoja de cierre (horas y qué se ha hecho). */
+            HojaEstado(aviso) { nuevo -> hojaEstado = false; if (nuevo == Estado.RESUELTO && aviso.abierto) acciones.hecho() else acciones.estado(nuevo) }
         }
     }
     if (pedirFecha) {
@@ -356,12 +334,8 @@ fun FichaPantalla(
             confirmButton = { TextButton(onClick = { pedirTecnico = false }) { Text("Cerrar") } }
         )
     }
-    if (pedirNota) {
-        DialogoTexto("Nota", "Qué has hecho o qué falta", variasLineas = true, textoAceptar = "Añadir",
-            alAceptar = acciones.nota, alCerrar = { pedirNota = false })
-    }
     borrarNotaId?.let { id ->
-        DialogoConfirmar("¿Borrar la nota?", "Se quita del registro. No se puede deshacer.", "Borrar",
+        DialogoConfirmar("¿Borrar la nota?", "Se quita de la actividad. No se puede deshacer.", "Borrar",
             alAceptar = { acciones.borrarNota(id) }, alCerrar = { borrarNotaId = null })
     }
     borrarAdj?.let { adj ->
@@ -376,273 +350,137 @@ fun FichaPantalla(
     }
 }
 
-// ---------------------------------------------------------------- pasos
-
-/** Pendiente → Programado → En curso → Hecho. Tocar abre la hoja de estados. */
+/** Ficha que se toca: el estado y la fecha, que son lo que más se cambia. */
 @Composable
-private fun Pasos(e: Estado, modifier: Modifier, alPulsar: () -> Unit) {
-    val c = LocalColores.current
-    val s = c.superficies
-    val actual = when (e) {
-        Estado.PENDIENTE -> 0; Estado.PROGRAMADO -> 1
-        Estado.EN_CURSO, Estado.EN_ESPERA -> 2
-        Estado.RESUELTO, Estado.CANCELADO -> 3
-    }
-    val color by animateColorAsState(
-        when (e) {
-            Estado.EN_ESPERA -> c.de(Estado.EN_ESPERA).color
-            Estado.CANCELADO -> s.tenue
-            Estado.RESUELTO -> s.ok
-            else -> RedOrange
-        }, Muelles.suave(), label = "pasos"
-    )
-    val nombres = listOf(
-        "Pendiente", "Programado", if (e == Estado.EN_ESPERA) "En espera" else "En curso",
-        if (e == Estado.CANCELADO) "Cancelado" else "Hecho"
-    )
-    val avance by animateFloatAsState(actual / 3f, Muelles.suave(), label = "avance")
-    Column(
-        modifier.fillMaxWidth()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Cambiar estado", onClick = alPulsar)
-            .semantics { contentDescription = "Estado: " + e.nombre }
-    ) {
-        Box(
-            Modifier.fillMaxWidth().height(16.dp).drawBehind {
-                val r = 7.dp.toPx()
-                val y = size.height / 2
-                val g = 2.dp.toPx()
-                drawLine(s.borde, Offset(r, y), Offset(size.width - r, y), g)
-                drawLine(color, Offset(r, y), Offset(r + (size.width - 2 * r) * avance, y), g)
-            }
-        ) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                for (n in 0..3) {
-                    val hecho = n <= actual
-                    Box(
-                        Modifier.size(14.dp)
-                            .then(if (n == actual) Modifier.drawBehind { drawCircle(color.copy(alpha = 0.22f), radius = size.minDimension / 2 + 5.dp.toPx()) } else Modifier)
-                            .clip(CircleShape)
-                            .background(if (hecho) color else s.item)
-                            .border(2.dp, if (hecho) color else s.tenue, CircleShape)
-                    )
-                }
-            }
-        }
-        /* Cada nombre bajo su punto, sin salirse por los lados. */
-        Layout(
-            content = {
-                nombres.forEachIndexed { n, t ->
-                    Dato(t, tam = 8.5f, color = if (n == actual) (if (e == Estado.EN_CURSO) s.acentoTexto else MaterialTheme.colorScheme.onSurface) else Color.Unspecified)
-                }
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) { medibles, limites ->
-            val piezas = medibles.map { it.measure(limites.copy(minWidth = 0)) }
-            val ancho = limites.maxWidth
-            val r = 7.dp.roundToPx()
-            layout(ancho, piezas.maxOf { it.height }) {
-                piezas.forEachIndexed { n, p ->
-                    val centro = r + (ancho - 2 * r) * n / 3
-                    p.place((centro - p.width / 2).coerceIn(0, ancho - p.width), 0)
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- tarjeta oscura
-
-/**
- * En curso: el cronómetro desde que se empezó y la barra contra lo previsto.
- * Pendiente con cita: la cuenta atrás (o el tiempo que lleva pasada).
- * Hecho: las horas trabajadas. Sin cita y sin empezar no sale.
- */
-@Composable
-private fun Heroe(a: Aviso, ahora: LocalDateTime, modifier: Modifier) {
-    val s = LocalColores.current.superficies
-    val naranja = Color(0xFFFF6A33)
-    val verde = Color(0xFF3DDC84)
-    val cita = Reglas.cita(a)?.atZone(ZoneId.systemDefault())?.toLocalDateTime()
-    val e = a.estadoE
-    val tipo = when {
-        e == Estado.EN_CURSO -> 0
-        e == Estado.RESUELTO -> 2
-        a.abierto && cita != null && Duration.between(ahora, cita).toHours() < 24 -> 1
-        else -> return
-    }
-    val forma = RoundedCornerShape(24.dp)
-    val halo = if (tipo == 2) verde else RedOrange
-    Column(
-        modifier.fillMaxWidth().clip(forma).background(s.heroe)
-            .drawBehind {
-                drawCircle(
-                    Brush.radialGradient(listOf(halo.copy(alpha = 0.36f), Color.Transparent), center = Offset(size.width * 0.92f, 0f), radius = size.width * 0.62f),
-                    radius = size.width * 0.62f, center = Offset(size.width * 0.92f, 0f)
-                )
-            }
-            .border(1.dp, if (s.oscuro) s.borde else Color.Transparent, forma)
-            .padding(horizontal = 20.dp, vertical = 18.dp)
-    ) {
-        val grande = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 46.sp, lineHeight = 50.sp, letterSpacing = (-1).sp)
-        when (tipo) {
-            0 -> {
-                val desde = runCatching { Instant.parse(a.empezado) }.getOrNull()
-                val inicio = local(a.empezado)?.toLocalTime()?.format(HHMM)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PuntoVivo(RedOrange, vivo = true)
-                    Dato("En curso" + if (inicio != null) " desde $inicio" else "", color = naranja, peso = FontWeight.SemiBold)
-                }
-                Cronometro(desde, ahora, grande, s.sobreHeroe, naranja, Modifier.padding(top = 12.dp))
-                val t = ahoraVivo(ahora)
-                val previsto = Reglas.duracionMin(a)
-                val llevado = if (desde == null) 0L else Duration.between(desde, t.atZone(ZoneId.systemDefault()).toInstant()).toMinutes()
-                val p = (llevado.toFloat() / previsto).coerceIn(0f, 1f)
-                Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(s.sobreHeroe.copy(alpha = 0.14f))) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(p).clip(CircleShape).background(RedOrange))
-                    }
-                    Dato(
-                        if (llevado > previsto) "+" + Reglas.minutos(llevado - previsto) + " sobre lo previsto"
-                        else "Previsto " + Reglas.horas(previsto / 60.0),
-                        Modifier.padding(start = 10.dp), color = if (llevado > previsto) naranja else s.sobreHeroeSuave, tam = 9.5f
-                    )
-                }
-            }
-            1 -> {
-                val falta = Duration.between(ahora, cita!!)
-                val dia = Reglas.dia(a.fecha, ahora.toLocalDate())
-                if (!falta.isNegative) {
-                    Dato("Empieza en", color = naranja, peso = FontWeight.SemiBold)
-                    CuentaAtras(cita, ahora, grande, Modifier.padding(top = 12.dp))
-                } else {
-                    Dato(if (Reglas.vencido(a, ahora.toLocalDate())) "Vencido" else "Sin empezar", color = naranja, peso = FontWeight.SemiBold)
-                    Cronometro(cita.atZone(ZoneId.systemDefault()).toInstant(), ahora, grande, s.sobreHeroe, naranja, Modifier.padding(top = 12.dp))
-                }
-                Dato(
-                    "$dia ${a.hora}" + if (a.duracion.isNotBlank()) " · previsto " + Reglas.horas(Reglas.duracionMin(a) / 60.0) else "",
-                    Modifier.padding(top = 12.dp), color = s.sobreHeroeSuave, tam = 9.5f
-                )
-            }
-            else -> {
-                val cierre = local(a.cerrado)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PuntoVivo(verde)
-                    Dato(
-                        "Hecho" + (cierre?.let { " · " + Reglas.dia(it.toLocalDate().toString(), ahora.toLocalDate()) + " " + it.toLocalTime().format(HHMM) } ?: ""),
-                        color = verde, peso = FontWeight.SemiBold
-                    )
-                }
-                Text(
-                    if (a.horas > 0) Reglas.horas(a.horas) else "—", Modifier.padding(top = 12.dp),
-                    style = grande, color = s.sobreHeroe
-                )
-                Dato("Trabajadas", Modifier.padding(top = 6.dp), color = s.sobreHeroeSuave, tam = 9.5f)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CuentaAtras(cita: LocalDateTime, base: LocalDateTime, estilo: TextStyle, modifier: Modifier) {
-    val t = ahoraVivo(base)
-    val texto = hhmmss(Duration.between(t, cita))
-    val s = LocalColores.current.superficies
-    TextoRodante(listOf(texto.dropLast(3) to s.sobreHeroe, texto.takeLast(3) to Color(0xFFFF6A33)), estilo, modifier)
-}
-
-// ---------------------------------------------------------------- datos
-
-@Composable
-private fun Rejilla(
-    a: Aviso, tecnico: Tecnico?, hoy: LocalDate, modifier: Modifier,
-    alFecha: () -> Unit, alTecnico: () -> Unit, alEditar: () -> Unit, alHoras: (Double) -> Unit
-) {
-    val s = LocalColores.current.superficies
-    val cuando = when {
-        a.fecha.isEmpty() -> "Sin fecha"
-        else -> Reglas.dia(a.fecha, hoy) + if (a.hora.isNotEmpty()) " · ${a.hora}" else ""
-    }
-    Column(modifier.fillMaxWidth().tarjeta(RoundedCornerShape(20.dp))) {
-        FilaRejilla {
-            Celda("Cuándo", Modifier.weight(1f), alFecha) { Valor(cuando) }
-            Separador()
-            Celda("Técnico", Modifier.weight(1f), alTecnico) {
-                Avatar(tecnico, 24)
-                Valor(tecnico?.nombre ?: "Sin asignar", Modifier.padding(start = 8.dp))
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(s.borde))
-        FilaRejilla {
-            Celda("Tipo", Modifier.weight(1f), alEditar) { Valor(a.tipoE.nombre) }
-            Separador()
-            Celda("Sistema", Modifier.weight(1f), alEditar) { Valor(a.sistemaE.nombre) }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(s.borde))
-        FilaRejilla {
-            Celda("Prioridad", Modifier.weight(1f), alEditar) {
-                Valor(a.prioridadE.nombre)
-                Box(Modifier.padding(start = 8.dp)) { EtiquetaPrioridad(a.prioridadE) }
-            }
-            Separador()
-            Celda("Horas", Modifier.weight(1f), null) {
-                BotonRedondo(Icons.Rounded.Remove, "Quitar media hora", { alHoras(-0.5) }, tam = 30.dp, tamIcono = 16.dp, habilitado = a.horas > 0)
-                Valor(Reglas.horas(a.horas), Modifier.widthIn(min = 52.dp).padding(horizontal = 6.dp), mono = true)
-                BotonRedondo(Icons.Rounded.Add, "Añadir media hora", { alHoras(0.5) }, tam = 30.dp, tamIcono = 16.dp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilaRejilla(contenido: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), content = contenido)
-
-@Composable
-private fun Separador() = Box(Modifier.width(1.dp).fillMaxHeight().background(LocalColores.current.superficies.borde))
-
-@Composable
-private fun Celda(nombre: String, modifier: Modifier, alPulsar: (() -> Unit)?, valor: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Column(
-        modifier.then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier).padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Dato(nombre, tam = 9.5f)
-        Row(Modifier.padding(top = 7.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically, content = valor)
-    }
-}
-
-@Composable
-private fun Valor(t: String, modifier: Modifier = Modifier, mono: Boolean = false) {
-    Text(
-        t, modifier, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        textAlign = if (mono) androidx.compose.ui.text.style.TextAlign.Center else null,
-        style = if (mono) EstiloMono.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        else TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp)
-    )
-}
-
-@Composable
-private fun Accion(icono: ImageVector, nombre: String, habilitado: Boolean, modifier: Modifier, alPulsar: () -> Unit) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BotonRedondo(icono, nombre, alPulsar, tam = 58.dp, tamIcono = 24.dp, habilitado = habilitado)
-        Dato(nombre, tam = 9.5f, color = if (habilitado) Color.Unspecified else LocalColores.current.superficies.tenue)
-    }
-}
-
-@Composable
-private fun LineaDato(nombre: String, valor: String, alPulsar: (() -> Unit)?) {
+private fun FichaToque(texto: String, icono: ImageVector, tinta: Color, fondo: Color, descripcion: String, alPulsar: () -> Unit) {
+    val i = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .then(if (alPulsar != null) Modifier.clickable(onClick = alPulsar) else Modifier)
-            .padding(vertical = 7.dp),
+        Modifier.height(36.dp).presionable(i, 0.94f).clip(RoundedCornerShape(12.dp)).background(fondo)
+            .clickable(i, LocalIndication.current, role = Role.Button, onClickLabel = descripcion, onClick = alPulsar).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Icon(icono, null, Modifier.size(16.dp), tint = tinta)
+        Text(texto, color = tinta, style = letra(14, FontWeight.SemiBold, cifras = true), maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- correo
+
+/** El correo del que salió el aviso: quién, cuándo, lo que dice y, a un toque, responder o reenviar. */
+@Composable
+private fun BloqueCorreo(a: Aviso, acciones: AccionesFicha, modifier: Modifier) {
+    val s = LocalColores.current.superficies
+    var entero by remember { mutableStateOf(false) }
+    val largo = a.descripcion.length > 320 || a.descripcion.count { it == '\n' } > 7
+    Column(modifier.fillMaxWidth().tarjeta(RoundedCornerShape(24.dp)).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(s.tinte), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.MailOutline, null, Modifier.size(21.dp), tint = s.acentoTexto)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(a.cliente.nombre.ifBlank { a.cliente.contacto }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(a.cliente.contacto, Plantillas.fechaCorreo(a)).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = letra(13, FontWeight.Normal, 17, cifras = true), color = s.tenue, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (a.descripcion.isNotBlank()) {
+            Text(
+                a.descripcion.trim(), Modifier.padding(top = 12.dp), style = letra(15.5, FontWeight.Normal, 22),
+                maxLines = if (entero || !largo) Int.MAX_VALUE else 7, overflow = TextOverflow.Ellipsis
+            )
+            if (largo) Text(
+                if (entero) "Ver menos" else "Ver el correo entero",
+                Modifier.padding(top = 2.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { entero = !entero }.padding(vertical = 10.dp),
+                style = letra(14.5, FontWeight.SemiBold), color = s.acentoTexto
+            )
+        }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonTinta("Responder", Icons.AutoMirrored.Rounded.Reply, Modifier.weight(1.2f), acciones.responder)
+            BotonPildora("Reenviar", Icons.AutoMirrored.Rounded.Forward, acciones.reenviar, Modifier.weight(1f), principal = false, alto = 48.dp)
+        }
+    }
+}
+
+/** Botón en tinta: el segundo en importancia de la pantalla (el naranja es para el trabajo). */
+@Composable
+private fun BotonTinta(texto: String, icono: ImageVector, modifier: Modifier, alPulsar: () -> Unit) {
+    val i = remember { MutableInteractionSource() }
+    val fondo = MaterialTheme.colorScheme.secondaryContainer
+    val tinta = MaterialTheme.colorScheme.onSecondaryContainer
+    Row(
+        modifier.height(48.dp).presionable(i, 0.96f).clip(RoundedCornerShape(16.dp)).background(fondo)
+            .clickable(i, LocalIndication.current, role = Role.Button, onClick = alPulsar).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(icono, null, Modifier.padding(end = 8.dp).size(19.dp), tint = tinta)
+        Text(texto, color = tinta, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- cliente
+
+@Composable
+private fun BloqueCliente(a: Aviso, acciones: AccionesFicha, modifier: Modifier) {
+    val c = a.cliente
+    val s = LocalColores.current.superficies
+    if (c.nombre.isBlank() && c.direccion.isBlank() && c.telefono.isBlank()) return
+    Column(modifier.fillMaxWidth().tarjeta(RoundedCornerShape(24.dp)).padding(16.dp)) {
+        if (c.nombre.isNotBlank()) Text(c.nombre, style = MaterialTheme.typography.titleMedium)
+        if (c.direccion.isNotBlank()) Text(c.direccion, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val contacto = listOf(c.contacto.takeUnless { it.contains('@') }.orEmpty(), c.telefono).filter { it.isNotBlank() }.joinToString(" · ")
+        if (contacto.isNotEmpty()) Text(contacto, Modifier.padding(top = 2.dp), style = letra(14.5, FontWeight.Normal, 20, cifras = true), color = s.tenue)
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AccionCliente(Icons.Rounded.Call, "Llamar", c.telefono.isNotBlank()) { acciones.llamar(c.telefono) }
+            AccionCliente(Icons.AutoMirrored.Rounded.Chat, "WhatsApp", c.telefono.isNotBlank()) { acciones.whatsapp(c.telefono) }
+            AccionCliente(Icons.Rounded.NearMe, "Cómo llegar", c.direccion.isNotBlank()) { acciones.irA(c.direccion) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.AccionCliente(icono: ImageVector, nombre: String, habilitado: Boolean, alPulsar: () -> Unit) {
+    val s = LocalColores.current.superficies
+    val i = remember { MutableInteractionSource() }
+    val tinta = if (habilitado) MaterialTheme.colorScheme.onSurface else s.tenue.copy(alpha = 0.5f)
+    Column(
+        Modifier.weight(1f).height(64.dp).presionable(i, 0.95f).clip(RoundedCornerShape(16.dp)).background(s.relieve)
+            .clickable(i, LocalIndication.current, enabled = habilitado, role = Role.Button, onClick = alPulsar),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icono, null, Modifier.size(21.dp), tint = tinta)
+        Text(nombre, Modifier.padding(top = 4.dp), color = tinta, style = letra(13, FontWeight.Medium, 16), maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- detalles
+
+@Composable
+private fun FilaDetalle(nombre: String, primera: Boolean = false, alPulsar: (() -> Unit)? = null, valor: @Composable RowScope.() -> Unit) {
+    val s = LocalColores.current.superficies
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (alPulsar != null) Modifier.clickable(role = Role.Button, onClick = alPulsar) else Modifier)
+            .then(if (primera) Modifier else Modifier.lineaArriba(s.borde, 16.dp))
+            .heightIn(min = 56.dp).padding(start = 16.dp, end = if (alPulsar != null) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Dato(nombre, Modifier.width(88.dp), tam = 9.5f)
-        Text(valor, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        if (alPulsar != null) Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(16.dp), tint = LocalColores.current.superficies.tenue)
+        Text(nombre, Modifier.weight(1f), style = letra(15.5, FontWeight.Normal), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, content = valor)
+        if (alPulsar != null) Icon(Icons.Rounded.ChevronRight, null, Modifier.padding(start = 2.dp).size(22.dp), tint = s.tenue)
     }
 }
 
-// ---------------------------------------------------------------- registro
+@Composable
+private fun Valor(t: String, alerta: Boolean = false, modifier: Modifier = Modifier) {
+    Text(
+        t, modifier.widthIn(max = 210.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = letra(15.5, FontWeight.Medium, cifras = true),
+        color = if (alerta) LocalColores.current.superficies.acentoTexto else MaterialTheme.colorScheme.onSurface
+    )
+}
+
+// ---------------------------------------------------------------- actividad
 
 private data class Registro(val momento: LocalDateTime?, val texto: String, val notaId: String? = null)
 
@@ -652,108 +490,124 @@ private fun registro(a: Aviso): List<Registro> {
     local(a.creado)?.let { r += Registro(it, if (a.origen == "correo") "Llegó por correo" else "Creado") }
     local(a.empezado)?.let { r += Registro(it, "Empezado") }
     a.notas.forEach { n -> r += Registro(local(n.ts), n.texto, n.id) }
-    if (!a.abierto) local(a.cerrado)?.let { r += Registro(it, if (a.estadoE == Estado.CANCELADO) "Cancelado" else "Hecho") }
+    if (!a.abierto) local(a.cerrado)?.let {
+        r += Registro(it, if (a.estadoE == Estado.CANCELADO) "Cancelado" else "Hecho" + if (a.horas > 0) " · " + Reglas.horas(a.horas) else "")
+    }
     return r.sortedBy { it.momento ?: LocalDateTime.MIN }
 }
 
+/** Un paso de la actividad: su punto en la línea, lo que pasó y cuándo. Las notas se borran manteniendo pulsado. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LineaRegistro(r: Registro, hoy: LocalDate, alBorrar: () -> Unit) {
+private fun LineaRegistro(r: Registro, hoy: LocalDate, primero: Boolean, ultimo: Boolean, alBorrar: () -> Unit) {
     val s = LocalColores.current.superficies
-    val cuando = r.momento?.let { if (it.toLocalDate() == hoy) it.toLocalTime().format(HHMM) else Reglas.dia(it.toLocalDate().toString(), hoy) } ?: ""
+    val nota = r.notaId != null
+    val cuando = r.momento?.let {
+        (if (it.toLocalDate() == hoy) "" else Reglas.dia(it.toLocalDate().toString(), hoy) + " · ") + it.toLocalTime().format(HHMM)
+    } ?: ""
+    val punto = if (nota) MaterialTheme.colorScheme.onSurface else s.tenue
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-            .then(if (r.notaId != null) Modifier.combinedClickable(onClick = {}, onLongClick = alBorrar, onLongClickLabel = "Borrar nota") else Modifier)
-            .padding(vertical = 5.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .then(if (nota) Modifier.combinedClickable(onClick = {}, onLongClick = alBorrar, onLongClickLabel = "Borrar nota") else Modifier)
+            .drawBehind {
+                val x = 5.dp.toPx()
+                val y = 15.dp.toPx()
+                if (!primero) drawLine(s.segmento, Offset(x, 0f), Offset(x, y), 2.dp.toPx())
+                if (!ultimo) drawLine(s.segmento, Offset(x, y), Offset(x, size.height), 2.dp.toPx())
+                drawCircle(s.pagina, radius = 7.dp.toPx(), center = Offset(x, y))
+                drawCircle(punto, radius = (if (nota) 4.5f else 3.5f).dp.toPx(), center = Offset(x, y))
+            }
+            .padding(start = 26.dp, top = 5.dp, bottom = 11.dp)
     ) {
-        Text(cuando, Modifier.width(64.dp).padding(top = 2.dp), style = EstiloMono.copy(fontSize = 11.sp), color = s.tenue, maxLines = 1)
-        Text(
-            r.texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
-            color = if (r.notaId != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+        Column(Modifier.weight(1f)) {
+            Text(
+                r.texto, style = letra(15.5, if (nota) FontWeight.Normal else FontWeight.Medium, 21),
+                color = if (nota) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (cuando.isNotEmpty()) Text(cuando, Modifier.padding(top = 1.dp), style = letra(13, FontWeight.Normal, 17, cifras = true), color = s.tenue)
+        }
+    }
+}
+
+/** Añadir una nota sin salir de la ficha: se escribe y se manda. */
+@Composable
+private fun CampoNota(alEnviar: (String) -> Unit, modifier: Modifier) {
+    val s = LocalColores.current.superficies
+    var texto by remember { mutableStateOf("") }
+    val listo = texto.isNotBlank()
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(18.dp)).background(s.relieve).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            if (texto.isEmpty()) Text("Añadir una nota…", style = MaterialTheme.typography.bodyLarge, color = s.tenue)
+            BasicTextField(
+                texto, { texto = it }, Modifier.fillMaxWidth().semantics { contentDescription = "Añadir una nota" },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(RedOrange), maxLines = 5,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+            )
+        }
+        BotonRedondo(
+            Icons.Rounded.ArrowUpward, "Guardar la nota", { alEnviar(texto.trim()); texto = "" }, habilitado = listo,
+            relleno = if (listo) RedOrange else Color.Transparent, tinta = if (listo) TintaNaranja else s.tenue
         )
     }
 }
 
-// ---------------------------------------------------------------- deslizar para cerrar
+// ---------------------------------------------------------------- barra de abajo
 
 /**
- * Barra de cristal con un botón naranja que se arrastra: abierto y sin
- * empezar, empieza; en curso, cierra. Al pasar el 80 % vibra y, al soltar,
- * se aplica. Lo cerrado se puede reabrir con un toque.
+ * Lo que toca hacer, siempre a mano. Recién llegado por correo: Descartar o
+ * Me lo quedo. Sin empezar: Hecho y Empezar (quien cierra cuando ya lo ha
+ * hecho no tiene que pasar por «Empezar»). En curso: el cronómetro y
+ * Terminar. Cerrado: Reabrir.
  */
 @Composable
-private fun BarraDeslizar(aviso: Aviso, cristal: HazeState, acciones: AccionesFicha, modifier: Modifier) {
+private fun BarraFicha(a: Aviso, ahora: LocalDateTime, cristal: HazeState, acciones: AccionesFicha, modifier: Modifier) {
     val s = LocalColores.current.superficies
-    val e = aviso.estadoE
-    val forma = CircleShape
-    Box(
-        modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth().height(68.dp)
-            .shadow(18.dp, forma, ambientColor = Color.Transparent, spotColor = Color.Black.copy(alpha = if (s.oscuro) 0.5f else 0.18f))
-            .clip(forma).hazeChild(cristal, estiloCristal()).border(1.dp, s.borde, forma)
+    val e = a.estadoE
+    val forma = RoundedCornerShape(26.dp)
+    Row(
+        modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth()
+            .shadow(20.dp, forma, ambientColor = Color.Transparent, spotColor = Color.Black.copy(alpha = if (s.oscuro) 0.55f else 0.16f))
+            .clip(forma).hazeChild(cristal, estiloCristal()).border(1.dp, s.borde, forma).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (!aviso.abierto) {
-            Row(
-                Modifier.fillMaxSize().clickable(role = Role.Button) { acciones.estado(Estado.PENDIENTE) },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(Icons.Rounded.Replay, null, Modifier.size(18.dp))
-                Dato("Reabrir", Modifier.padding(start = 10.dp), color = MaterialTheme.colorScheme.onSurface, tam = 11.5f)
-            }
-            return@Box
-        }
-        val destino = if (e == Estado.EN_CURSO) Estado.RESUELTO else Estado.EN_CURSO
-        val texto = if (destino == Estado.RESUELTO) "Desliza para cerrar" else "Desliza para empezar"
-        val vibrar = LocalHapticFeedback.current
-        val ambito = rememberCoroutineScope()
-        val x = remember(e) { Animatable(0f) }
-        BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
-            val boton = 56.dp
-            val maxPx = with(LocalDensity.current) { (maxWidth - boton).toPx() }
-            val p = if (maxPx <= 0f) 0f else x.value / maxPx
-            LaunchedEffect(x, maxPx) {
-                var listo = false
-                snapshotFlow { x.value >= maxPx * 0.8f }.collect { ahora ->
-                    if (ahora && !listo) vibrar.performHapticFeedback(HapticFeedbackType.LongPress)
-                    listo = ahora
-                }
-            }
-            /* El rastro naranja que deja el botón. */
-            Box(
-                Modifier.fillMaxHeight().width(boton + with(LocalDensity.current) { x.value.toDp() }).clip(forma)
-                    .background(RedOrange.copy(alpha = 0.10f + 0.25f * p))
-            )
-            Row(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (p * 1.6f).coerceAtMost(1f) }, verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(boton))
-                Dato(texto, Modifier.weight(1f).padding(start = 8.dp), color = MaterialTheme.colorScheme.onSurface, tam = 11.5f)
-                Text("›››", Modifier.padding(end = 16.dp), style = EstiloMono.copy(fontSize = 16.sp, letterSpacing = (-2).sp), color = s.tenue)
-            }
-            Box(
-                Modifier
-                    .offset { IntOffset(x.value.roundToInt(), 0) }
-                    .size(boton)
-                    .shadow(10.dp, forma, ambientColor = RedOrange, spotColor = RedOrange)
-                    .clip(forma)
-                    .background(RedOrange)
-                    .draggable(
-                        rememberDraggableState { d -> ambito.launch { x.snapTo((x.value + d).coerceIn(0f, maxPx)) } },
-                        Orientation.Horizontal,
-                        onDragStopped = {
-                            if (x.value >= maxPx * 0.8f) {
-                                x.animateTo(maxPx, Muelles.suave())
-                                acciones.estado(destino)
-                            } else x.animateTo(0f, Muelles.soltar())
-                        }
+        when {
+            !a.abierto -> {
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        if (e == Estado.CANCELADO) "Cancelado" else "Hecho" + if (a.horas > 0) " · " + Reglas.horas(a.horas) else "",
+                        style = MaterialTheme.typography.titleMedium, maxLines = 1
                     )
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = texto
-                        onClick(if (destino == Estado.RESUELTO) "Cerrar el aviso" else "Empezar el aviso") { acciones.estado(destino); true }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (p > 0.8f) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward, null,
-                    Modifier.size(26.dp), tint = Color(0xFF141416)
+                    local(a.cerrado)?.let {
+                        Text(
+                            Reglas.dia(it.toLocalDate().toString(), ahora.toLocalDate()) + " a las " + it.toLocalTime().format(HHMM),
+                            style = letra(13, FontWeight.Normal, 17, cifras = true), color = s.tenue, maxLines = 1
+                        )
+                    }
+                }
+                BotonPildora("Reabrir", Icons.Rounded.Replay, { acciones.estado(Estado.PENDIENTE) }, principal = false, alto = 54.dp)
+            }
+            Reglas.nuevoPorCorreo(a) -> {
+                BotonPildora("Descartar", null, acciones.descartar, Modifier.weight(1f), principal = false, alto = 54.dp)
+                BotonPildora("Me lo quedo", Icons.Rounded.Check, acciones.quedar, Modifier.weight(1.4f), alto = 54.dp)
+            }
+            e == Estado.EN_CURSO -> {
+                Column(Modifier.padding(start = 12.dp, end = 4.dp).widthIn(min = 92.dp)) {
+                    Cronometro(
+                        runCatching { Instant.parse(a.empezado) }.getOrNull(), ahora, letra(22, FontWeight.Bold, 26, -0.4, cifras = true),
+                        MaterialTheme.colorScheme.onSurface, corto = true
+                    )
+                    Text("En curso", style = letra(13, FontWeight.Medium, 17), color = s.acentoTexto, maxLines = 1)
+                }
+                BotonPildora("Terminar", Icons.Rounded.Check, acciones.hecho, Modifier.weight(1f), alto = 54.dp)
+            }
+            else -> {
+                BotonPildora("Hecho", Icons.Rounded.Check, acciones.hecho, Modifier.weight(1f), principal = false, alto = 54.dp)
+                BotonPildora(
+                    if (e == Estado.EN_ESPERA) "Seguir" else "Empezar trabajo", null, { acciones.estado(Estado.EN_CURSO) }, Modifier.weight(1.5f), alto = 54.dp
                 )
             }
         }
@@ -784,29 +638,29 @@ fun Miniatura(adj: Adjunto, alPulsar: () -> Unit, alMantener: () -> Unit) {
     }
     val s = LocalColores.current.superficies
     Box(
-        Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)).background(s.item).border(1.dp, s.borde, RoundedCornerShape(16.dp))
+        Modifier.size(100.dp).clip(RoundedCornerShape(20.dp)).background(s.relieve)
             .combinedClickable(onClick = alPulsar, onLongClick = alMantener),
         contentAlignment = Alignment.Center
     ) {
         val b = img
         if (b != null) {
             Image(b, adj.nombre, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        } else Icon(Icons.Rounded.Image, adj.nombre, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else Icon(Icons.Rounded.Image, adj.nombre, tint = s.tenue)
     }
 }
 
-/** Hueco discontinuo para añadir una foto. */
+/** Añadir una foto. */
 @Composable
-private fun Hueco(icono: ImageVector, nombre: String, alPulsar: () -> Unit) {
+private fun Anadir(icono: ImageVector, nombre: String, alPulsar: () -> Unit) {
     val s = LocalColores.current.superficies
     val i = remember { MutableInteractionSource() }
     Column(
-        Modifier.size(96.dp).presionable(i, 0.94f).discontinua(s.tenue, 16.dp).clip(RoundedCornerShape(16.dp))
+        Modifier.size(100.dp).presionable(i, 0.94f).clip(RoundedCornerShape(20.dp)).background(s.relieve)
             .clickable(i, LocalIndication.current, role = Role.Button, onClick = alPulsar),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icono, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Dato(nombre, Modifier.padding(top = 6.dp), tam = 9f)
+        Icon(icono, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
+        Text(nombre, Modifier.padding(top = 6.dp), style = letra(13.5, FontWeight.Medium, 17), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -821,10 +675,10 @@ private fun tamano(b: Long): String = when {
 @Composable
 fun HojaEstado(aviso: Aviso, alElegir: (Estado) -> Unit) {
     Column(Modifier.padding(bottom = 24.dp)) {
-        Dato("Estado del aviso", Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.onSurface, tam = 11.5f)
+        Text("Estado del aviso", Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.headlineSmall)
         Dato(
             listOf(aviso.ref, aviso.cliente.nombre).filter { it.isNotBlank() }.joinToString(" · "),
-            Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp), tam = 9.5f
+            Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 14.dp), tam = 15f
         )
         Estado.entries.forEach { e ->
             val sel = e == aviso.estadoE
@@ -833,21 +687,17 @@ fun HojaEstado(aviso: Aviso, alElegir: (Estado) -> Unit) {
                     .padding(horizontal = 12.dp)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .then(if (sel) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+                    .then(if (sel) Modifier.background(LocalColores.current.superficies.relieve) else Modifier)
                     .clickable { alElegir(e) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                CirculoEstado(e)
+                CirculoEstado(e, 44)
                 Column(Modifier.weight(1f)) {
-                    val tinta = if (sel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-                    Text(e.nombre, style = MaterialTheme.typography.titleMedium, color = tinta)
-                    Text(
-                        e.explicacion, style = MaterialTheme.typography.bodyMedium,
-                        color = if (sel) tinta.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(e.nombre, style = MaterialTheme.typography.titleMedium)
+                    Text(e.explicacion, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (sel) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                if (sel) Icon(Icons.Rounded.Check, "Estado actual", tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

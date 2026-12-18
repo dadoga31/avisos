@@ -11,9 +11,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,22 +24,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Mic
@@ -56,18 +53,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +67,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.dadoga31.avisos.datos.Aviso
 import io.github.dadoga31.avisos.datos.Cliente
 import io.github.dadoga31.avisos.datos.Estado
@@ -89,10 +80,11 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Alta y edición en campos numerados con letra grande: qué pasa (con
- * micrófono), cliente (se rellena con su último aviso), cuándo, quién, tipo y
- * prioridad; el resto en «Más detalles». El botón de crear va abajo, al pulgar.
- * [ref]: la referencia que tendrá el aviso nuevo.
+ * Apuntar un aviso en cuatro cosas: qué pasa (se puede dictar), el cliente
+ * (al elegir uno conocido se rellenan su dirección y su teléfono), cuándo y
+ * para quién. Lo demás (prioridad, tipo, sistema, dirección, horas previstas)
+ * va en «Más detalles», que al editar sale abierto. El botón de crear queda
+ * abajo, al pulgar. [ref]: la referencia que tendrá el aviso nuevo.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -131,22 +123,22 @@ fun FormularioPantalla(
         alGuardar(final)
     }
 
-    Column(Modifier.fillMaxSize().fondoPagina().statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Box(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp)) {
-            BotonRedondo(Icons.Rounded.Close, "Cerrar sin guardar", alCerrar, Modifier.align(Alignment.CenterStart))
-            Dato(
-                if (esNuevo) "Nuevo" + if (ref.isNotEmpty()) " · $ref" else "" else "Editar · ${a.ref}",
-                Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, tam = 12f, peso = FontWeight.SemiBold
-            )
-        }
+    Column(Modifier.fillMaxSize().fondoPagina().navigationBarsPadding().imePadding()) {
+        BarraPantalla(
+            if (esNuevo) "Nuevo aviso" + (if (ref.isNotEmpty()) " · $ref" else "") else "Editar ${a.ref}".trim(), alCerrar,
+            iconoVolver = Icons.Rounded.Close, descripcionVolver = "Cerrar sin guardar"
+        )
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Campo(1, "Qué pasa") {
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Bloque("¿Qué pasa?", primero = true) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(s.relieve).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    /* Dos líneas: en una, lo que se dicta se cortaba. */
                     CampoTexto(
-                        a.titulo, { a = a.copy(titulo = it) }, "Describe la avería",
-                        TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 29.sp, lineHeight = 35.sp, letterSpacing = (-0.6).sp),
-                        Modifier.weight(1f), lineas = 2, linea = false,
+                        a.titulo, { a = a.copy(titulo = it) }, "Describe la avería o el trabajo",
+                        letra(20, FontWeight.SemiBold, 27, -0.2), Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp).heightIn(min = 54.dp), lineas = 3, linea = false,
                         teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                     )
                     BotonRedondo(
@@ -159,142 +151,149 @@ fun FormularioPantalla(
                                 Toast.makeText(contexto, "Este móvil no tiene dictado por voz", Toast.LENGTH_SHORT).show()
                             }
                         },
-                        tam = 48.dp, tamIcono = 22.dp, relleno = MaterialTheme.colorScheme.secondaryContainer, tinta = MaterialTheme.colorScheme.onSecondaryContainer
+                        Modifier.padding(start = 8.dp, top = 4.dp), tam = 48.dp, relleno = s.item
                     )
                 }
             }
 
-            Campo(2, "Cliente") {
-                CampoTexto(
-                    a.cliente.nombre,
-                    { a = a.copy(cliente = a.cliente.copy(nombre = it)); deAviso = ""; escribiendoCliente = true },
-                    "Nombre del cliente",
-                    TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 30.sp),
-                    teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                )
+            Bloque("Cliente") {
+                Caja {
+                    CampoTexto(
+                        a.cliente.nombre,
+                        { a = a.copy(cliente = a.cliente.copy(nombre = it)); deAviso = ""; escribiendoCliente = true },
+                        "Nombre del cliente", letra(17, FontWeight.Medium, 23), linea = false,
+                        teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                    )
+                }
                 val q = Reglas.normalizar(a.cliente.nombre)
                 val sugerencias = if (!escribiendoCliente || q.length < 2) emptyList() else clientes.filter {
                     Reglas.normalizar(it.first.nombre).contains(q) && Reglas.normalizar(it.first.nombre) != q
                 }.take(4)
                 AnimatedVisibility(sugerencias.isNotEmpty()) {
-                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        sugerencias.forEach { (cl, r) ->
+                    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        sugerencias.forEachIndexed { n, (cl, r) ->
                             Row(
-                                Modifier.fillMaxWidth().tarjeta(RoundedCornerShape(14.dp))
+                                Modifier.fillMaxWidth().tarjeta(formaEnGrupo(n, sugerencias.size))
                                     .clickable { a = a.copy(cliente = cl); deAviso = r; escribiendoCliente = false }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .heightIn(min = 56.dp).padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(cl.nombre, style = MaterialTheme.typography.titleSmall)
-                                    Dato(listOf(cl.direccion, cl.telefono).filter { it.isNotBlank() }.joinToString(" · "), tam = 9.5f)
+                                    Text(cl.nombre, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Dato(listOf(cl.direccion, cl.telefono).filter { it.isNotBlank() }.joinToString(" · "), tam = 13.5f, peso = FontWeight.Normal)
                                 }
-                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(16.dp), tint = s.tenue)
+                                Icon(Icons.Rounded.ChevronRight, null, Modifier.size(22.dp), tint = s.tenue)
                             }
                         }
                     }
                 }
                 val datos = listOf(a.cliente.direccion, a.cliente.telefono).filter { it.isNotBlank() }
                 if (datos.isNotEmpty() && !detalles && sugerencias.isEmpty()) {
-                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (deAviso.isNotEmpty()) Icon(Icons.Rounded.AutoAwesome, null, Modifier.padding(end = 6.dp).size(14.dp), tint = RedOrange)
-                        Dato(datos.joinToString(" · ") + if (deAviso.isNotEmpty()) " — del $deAviso" else "", tam = 9.5f)
+                    Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (deAviso.isNotEmpty()) Icon(Icons.Rounded.AutoAwesome, null, Modifier.padding(end = 6.dp).size(15.dp), tint = s.acentoTexto)
+                        Dato(datos.joinToString(" · ") + if (deAviso.isNotEmpty()) " (del $deAviso)" else "", tam = 13.5f, peso = FontWeight.Normal)
                     }
                 }
             }
 
-            Campo(3, "Cuándo") {
+            Bloque("Cuándo") {
                 val d = runCatching { LocalDate.parse(a.fecha) }.getOrNull()
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pastilla("Hoy", d == hoy) { a = a.copy(fecha = hoy.toString()) }
                     Pastilla("Mañana", d == hoy.plusDays(1)) { a = a.copy(fecha = hoy.plusDays(1).toString()) }
                     val otro = d != null && d != hoy && d != hoy.plusDays(1)
                     Pastilla(if (otro) Reglas.dia(a.fecha, hoy) else "Otro día", otro, icono = Icons.Rounded.CalendarMonth) { pedirFecha = true }
-                    if (d != null) Pastilla(a.hora.ifEmpty { "Hora" }, a.hora.isNotEmpty(), icono = Icons.Rounded.Schedule, mono = a.hora.isNotEmpty()) { pedirHora = true }
                     Pastilla("Sin fecha", d == null) { a = a.copy(fecha = "", hora = "") }
+                    if (d != null) Pastilla(a.hora.ifEmpty { "Poner hora" }, a.hora.isNotEmpty(), icono = Icons.Rounded.Schedule, mono = true) { pedirHora = true }
                 }
             }
 
-            Campo(4, "Quién") {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    tecnicos.forEach { t ->
-                        OpcionQuien(t.iniciales, t.nombre.split(" ").first(), a.asignadoA == t.id) { a = a.copy(asignadoA = t.id) }
-                    }
-                    OpcionQuien("—", "Nadie", a.asignadoA.isEmpty()) { a = a.copy(asignadoA = "") }
-                }
-            }
-
-            Campo(5, "Tipo") {
+            Bloque("Para quién") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tipo.entries.forEach { t -> Pastilla(t.nombre, a.tipo == t.id) { a = a.copy(tipo = t.id) } }
-                }
-            }
-
-            Campo(6, "Prioridad") {
-                Row(Modifier.fillMaxWidth()) {
-                    Prioridad.entries.forEachIndexed { n, p ->
-                        Senal(n, p, a.prioridad == p.id, Modifier.weight(1f)) { a = a.copy(prioridad = p.id) }
+                    tecnicos.forEach { t ->
+                        Pastilla(if (t.id == Tecnico.YO) "Para mí" else t.nombre.substringBefore(' '), a.asignadoA == t.id) { a = a.copy(asignadoA = t.id) }
                     }
+                    Pastilla("Sin asignar", a.asignadoA.isEmpty()) { a = a.copy(asignadoA = "") }
                 }
             }
 
-            /* 07: lo que no hace falta para crear el aviso. */
+            /* Lo que no hace falta para apuntar el aviso. */
             val giro by animateFloatAsState(if (detalles) 180f else 0f, Muelles.suave(), label = "giro")
             Row(
-                Modifier.fillMaxWidth().padding(top = 18.dp).clickable(role = Role.Button) { detalles = !detalles }
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .clickable(role = Role.Button) { detalles = !detalles }.heightIn(min = 56.dp).padding(start = 4.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(Modifier.weight(1f)) {
-                    Dato("07", color = s.acentoTexto)
-                    Dato(" / Más detalles")
+                Column(Modifier.weight(1f)) {
+                    Text("Más detalles", style = MaterialTheme.typography.titleSmall)
+                    if (!detalles) Dato(
+                        listOf(a.prioridadE.nombre, a.tipoE.nombre, a.sistemaE.nombre).joinToString(" · "), tam = 13.5f, peso = FontWeight.Normal,
+                        color = if (a.prioridadE == Prioridad.URGENTE) s.acentoTexto else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Icon(Icons.Rounded.ExpandMore, if (detalles) "Ocultar" else "Mostrar", Modifier.rotate(giro), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!detalles) {
-                Dato("Sistema, descripción, dirección, teléfono, horas", Modifier.padding(horizontal = 24.dp), tam = 9f, color = s.tenue)
-            }
             AnimatedVisibility(detalles) {
-                Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Spacer(Modifier.height(2.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Sistema.entries.forEach { st -> Pastilla(st.nombre, a.sistema == st.id) { a = a.copy(sistema = st.id) } }
-                    }
-                    Etiquetado("Descripción") {
-                        CampoTexto(a.descripcion, { a = a.copy(descripcion = it) }, "Qué hay que hacer", MaterialTheme.typography.bodyLarge,
-                            lineas = 3, teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-                    }
-                    Etiquetado("Dirección") {
-                        CampoTexto(a.cliente.direccion, { a = a.copy(cliente = a.cliente.copy(direccion = it)) }, "Calle, número, población",
-                            MaterialTheme.typography.bodyLarge, teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Etiquetado("Teléfono", Modifier.weight(1f)) {
-                            CampoTexto(a.cliente.telefono, { a = a.copy(cliente = a.cliente.copy(telefono = it)) }, "600 00 00 00",
-                                EstiloMono.copy(fontSize = 16.sp, lineHeight = 22.sp), teclado = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                Column {
+                    Bloque("Prioridad", primero = true) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Prioridad.entries.forEach { p -> Pastilla(p.nombre, a.prioridad == p.id) { a = a.copy(prioridad = p.id) } }
                         }
-                        Etiquetado("Contacto", Modifier.weight(1f)) {
-                            CampoTexto(a.cliente.contacto, { a = a.copy(cliente = a.cliente.copy(contacto = it)) }, "Quién atiende",
-                                MaterialTheme.typography.bodyLarge, teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                    }
+                    Bloque("Tipo") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Tipo.entries.forEach { t -> Pastilla(t.nombre, a.tipo == t.id) { a = a.copy(tipo = t.id) } }
+                        }
+                    }
+                    Bloque("Sistema") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Sistema.entries.forEach { st -> Pastilla(st.nombre, a.sistema == st.id) { a = a.copy(sistema = st.id) } }
+                        }
+                    }
+                    Bloque("Descripción") {
+                        Caja {
+                            CampoTexto(a.descripcion, { a = a.copy(descripcion = it) }, "Qué hay que hacer", MaterialTheme.typography.bodyLarge,
+                                Modifier.heightIn(min = 68.dp), lineas = 6, linea = false, teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                        }
+                    }
+                    Bloque("Dirección") {
+                        Caja {
+                            CampoTexto(a.cliente.direccion, { a = a.copy(cliente = a.cliente.copy(direccion = it)) }, "Calle, número, población",
+                                MaterialTheme.typography.bodyLarge, linea = false, teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                        }
+                    }
+                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Rotulo("Teléfono")
+                            Caja {
+                                CampoTexto(a.cliente.telefono, { a = a.copy(cliente = a.cliente.copy(telefono = it)) }, "600 00 00 00",
+                                    EstiloMono.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize), linea = false, teclado = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Rotulo("Contacto")
+                            Caja {
+                                CampoTexto(a.cliente.contacto, { a = a.copy(cliente = a.cliente.copy(contacto = it)) }, "Quién atiende",
+                                    MaterialTheme.typography.bodyLarge, linea = false, teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                            }
                         }
                     }
                     /* Coma decimal: texto con teclado decimal, no número. */
-                    Etiquetado("Horas previstas") {
-                        CampoTexto(a.duracion, { a = a.copy(duracion = it.filter { c -> c.isDigit() || c == ',' || c == '.' }) }, "1,5",
-                            EstiloMono.copy(fontSize = 16.sp, lineHeight = 22.sp), teclado = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    Bloque("Horas previstas") {
+                        Caja {
+                            CampoTexto(a.duracion, { a = a.copy(duracion = it.filter { c -> c.isDigit() || c == ',' || c == '.' }) }, "1,5",
+                                EstiloMono.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize), linea = false, teclado = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(24.dp))
         }
 
         val listo = a.titulo.isNotBlank()
         BotonPildora(
-            if (esNuevo) "Crear aviso" else "Guardar cambios", Icons.AutoMirrored.Rounded.ArrowForward, { if (listo) guardar() },
-            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp).fillMaxWidth()
-                .shadow(if (listo) 16.dp else 0.dp, CircleShape, ambientColor = RedOrange, spotColor = RedOrange)
-                .alpha(if (listo) 1f else 0.45f),
-            alto = 60.dp
+            if (esNuevo) "Crear aviso" else "Guardar cambios", Icons.Rounded.Check, { guardar() },
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp).fillMaxWidth(), alto = 58.dp, habilitado = listo
         )
     }
 
@@ -310,28 +309,36 @@ fun FormularioPantalla(
     }
 }
 
-/** «01 / QUÉ PASA» y su contenido. */
 @Composable
-private fun Campo(n: Int, titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
-    val s = LocalColores.current.superficies
-    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
-        Row(Modifier.padding(bottom = 10.dp)) {
-            Dato(n.toString().padStart(2, '0'), color = s.acentoTexto)
-            Dato(" / $titulo")
-        }
+private fun Rotulo(titulo: String, arriba: androidx.compose.ui.unit.Dp = 22.dp) = Text(
+    titulo, Modifier.padding(start = 4.dp, top = arriba, bottom = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
+/** Un apartado del formulario: su nombre en una línea y debajo lo que se rellena. */
+@Composable
+private fun Bloque(titulo: String, primero: Boolean = false, contenido: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Rotulo(titulo, if (primero) 6.dp else 22.dp)
         contenido()
     }
 }
 
+/** La caja gris en la que se escribe. */
 @Composable
-private fun Etiquetado(nombre: String, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
-    Column(modifier) {
-        Dato(nombre, Modifier.padding(bottom = 6.dp), tam = 9.5f)
-        contenido()
-    }
+private fun Caja(contenido: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp)).background(LocalColores.current.superficies.relieve)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = Alignment.CenterStart
+    ) { contenido() }
 }
 
-/** Campo sin caja: el texto en grande y una línea fina que se vuelve naranja al escribir. */
+/**
+ * Campo de texto sin adornos propios. Con [linea], una línea fina debajo que
+ * se vuelve naranja al escribir (así va en la pantalla de redactar); sin ella,
+ * lo normal es meterlo en una [Caja].
+ */
 @Composable
 internal fun CampoTexto(
     valor: String,
@@ -353,81 +360,15 @@ internal fun CampoTexto(
         keyboardOptions = teclado,
         singleLine = lineas == 1,
         minLines = if (lineas > 1 && linea) lineas else 1,
+        maxLines = if (lineas == 1) 1 else maxOf(lineas, 8),
         decorationBox = { campo ->
             Column {
                 Box {
-                    if (valor.isEmpty()) Text(ayuda, style = estilo, color = s.tenue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (valor.isEmpty()) Text(ayuda, style = estilo, color = s.tenue, maxLines = if (lineas == 1) 1 else 2, overflow = TextOverflow.Ellipsis)
                     campo()
                 }
                 if (linea) Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(if (foco) 2.dp else 1.dp).background(color))
             }
         }
     )
-}
-
-/** Un técnico en círculo; el elegido, relleno y con anillo naranja. */
-@Composable
-private fun OpcionQuien(iniciales: String, nombre: String, elegida: Boolean, alPulsar: () -> Unit) {
-    val s = LocalColores.current.superficies
-    val anillo by animateFloatAsState(if (elegida) 1f else 0f, Muelles.soltar(), label = "anillo")
-    val fondo by animateColorAsState(if (elegida) MaterialTheme.colorScheme.secondaryContainer else s.item, Muelles.suave(), label = "fondo")
-    val tinta by animateColorAsState(if (elegida) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface, Muelles.suave(), label = "tinta")
-    val i = remember { MutableInteractionSource() }
-    Column(
-        Modifier.padding(6.dp).presionable(i, 0.92f)
-            .clickable(i, null, role = Role.RadioButton, onClick = alPulsar)
-            .semantics { contentDescription = nombre },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            Modifier.size(52.dp)
-                .drawBehind {
-                    if (anillo > 0f) drawCircle(
-                        RedOrange.copy(alpha = anillo), radius = size.minDimension / 2 + 5.dp.toPx() * anillo,
-                        style = Stroke(2.dp.toPx())
-                    )
-                }
-                .clip(CircleShape).background(fondo)
-                .then(if (!elegida) Modifier.border(1.dp, s.borde, CircleShape) else Modifier),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(iniciales, color = tinta, style = EstiloMono.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
-        }
-        Dato(nombre, Modifier.padding(top = 8.dp), tam = 9.5f, color = if (elegida) MaterialTheme.colorScheme.onSurface else Color.Unspecified)
-    }
-}
-
-/** Prioridad como barras de señal: más barras, más prisa. */
-@Composable
-private fun Senal(nivel: Int, p: Prioridad, elegida: Boolean, modifier: Modifier, alPulsar: () -> Unit) {
-    val s = LocalColores.current.superficies
-    val urgente = p == Prioridad.URGENTE
-    val i = remember { MutableInteractionSource() }
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp)).presionable(i, 0.92f)
-            .clickable(i, LocalIndication.current, role = Role.RadioButton, onClick = alPulsar)
-            .padding(vertical = 8.dp)
-    ) {
-        Row(Modifier.height(24.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (k in 0..3) {
-                val color by animateColorAsState(
-                    when {
-                        k > nivel -> s.borde
-                        elegida -> if (urgente) RedOrange else MaterialTheme.colorScheme.onSurface
-                        else -> s.tenue.copy(alpha = 0.6f)
-                    }, Muelles.suave(), label = "barra"
-                )
-                Box(Modifier.width(6.dp).height((8 + k * 5).dp).clip(RoundedCornerShape(2.dp)).background(color))
-            }
-        }
-        Dato(
-            p.nombre, Modifier.padding(top = 8.dp), tam = 9.5f,
-            color = when {
-                elegida && urgente -> s.acentoTexto
-                elegida -> MaterialTheme.colorScheme.onSurface
-                else -> Color.Unspecified
-            },
-            peso = if (elegida) FontWeight.SemiBold else FontWeight.Medium
-        )
-    }
 }

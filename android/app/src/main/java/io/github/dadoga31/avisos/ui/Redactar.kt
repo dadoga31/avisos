@@ -200,7 +200,7 @@ fun RedactarPantalla(
                     reenvio -> "Reenviar" + if (a.ref.isNotBlank()) " · ${a.ref}" else ""
                     else -> "Responder" + if (a.ref.isNotBlank()) " · ${a.ref}" else ""
                 },
-                Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, tam = 12f, peso = FontWeight.SemiBold
+                Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, tam = 15f, peso = FontWeight.SemiBold
             )
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {

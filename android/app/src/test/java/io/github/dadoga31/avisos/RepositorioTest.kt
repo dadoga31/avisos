@@ -91,4 +91,37 @@ class RepositorioTest {
         val refs = db.dao().todosAhora().map { it.ref }.sorted()
         assertEquals((1..8).map { "AV-" + it.toString().padStart(4, '0') }, refs)
     }
+
+    @Test
+    fun `cerrar con horas y nota lo deja hecho de una vez y se puede deshacer`() = runBlocking {
+        val a = repo.guardar(repo.nuevo().copy(titulo = "Uno"))
+        repo.cambiarEstado(a.id, Estado.EN_CURSO)
+        val enCurso = repo.porId(a.id)!!
+        val antes = repo.cerrar(a.id, 1.25, "  Cambiada la batería  ")!!
+        val b = repo.porId(a.id)!!
+        assertEquals(Estado.RESUELTO, b.estadoE)
+        assertEquals(1.25, b.horas, 0.0)
+        assertEquals("Cambiada la batería", b.notas.single().texto)
+        assertTrue(b.cerrado.isNotEmpty())
+        repo.restaurar(antes)
+        assertEquals(enCurso, repo.porId(a.id))
+        /* Sin nota no se apunta una vacía. */
+        repo.cerrar(a.id, 0.0, "   ")
+        assertTrue(repo.porId(a.id)!!.notas.isEmpty())
+    }
+
+    @Test
+    fun `me lo quedo asigna el aviso y, si tiene fecha, lo deja programado`() = runBlocking {
+        repo.asegurarYo()
+        val conFecha = repo.guardar(repo.nuevo().copy(titulo = "Con fecha", fecha = "2026-11-12", origen = "correo", asignadoA = "", estado = Estado.PENDIENTE.id))
+        val sinFecha = repo.guardar(repo.nuevo().copy(titulo = "Sin fecha", fecha = "", origen = "correo", asignadoA = "", estado = Estado.PENDIENTE.id))
+        val antes = repo.quedar(conFecha.id)!!
+        repo.quedar(sinFecha.id)
+        assertEquals(Tecnico.YO, repo.porId(conFecha.id)!!.asignadoA)
+        assertEquals(Estado.PROGRAMADO, repo.porId(conFecha.id)!!.estadoE)
+        assertEquals(Tecnico.YO, repo.porId(sinFecha.id)!!.asignadoA)
+        assertEquals(Estado.PENDIENTE, repo.porId(sinFecha.id)!!.estadoE)
+        repo.restaurar(antes)
+        assertEquals("", repo.porId(conFecha.id)!!.asignadoA)
+    }
 }

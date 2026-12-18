@@ -147,11 +147,7 @@ class ReceptorAcciones : BroadcastReceiver() {
         val repo = (ctx.applicationContext as AvisosApp).repositorio
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                repo.porId(id)?.let { a ->
-                    /* Con fecha y técnico ya está programado. */
-                    val estado = if (a.estadoE == Estado.PENDIENTE && a.fecha.isNotEmpty()) Estado.PROGRAMADO.id else a.estado
-                    repo.guardar(a.copy(asignadoA = Tecnico.YO, estado = estado))
-                }
+                repo.quedar(id)
                 NotificationManagerCompat.from(ctx).cancel(Notificaciones.idDe(id))
             } finally {
                 pendiente.finish()

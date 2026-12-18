@@ -23,7 +23,7 @@ object Reglas {
 
     data class Grupo(val clave: String, val titulo: String, val avisos: List<Aviso>, val alerta: Boolean = false)
 
-    /** Los grupos de la Agenda. Todo aviso abierto cae en uno (por eso existe «Más adelante»). */
+    /** Los grupos de «Avisos». Todo aviso abierto cae en uno (por eso existe «Más adelante»). */
     fun grupos(avisos: List<Aviso>, hoy: LocalDate): List<Grupo> {
         val abiertos = avisos.filter { it.abierto }.sortedWith(porFecha)
         val h = hoy.toString()
@@ -143,63 +143,12 @@ object Reglas {
             .distinctBy { normalizar(it.cliente.nombre) }
             .map { it.cliente to it.ref }
 
-    // ---------- línea de tiempo de la Agenda ----------
-
-    /** Un aviso colocado en la línea del día: minutos desde las 00:00. */
-    data class Bloque(val aviso: Aviso, val inicio: Int, val fin: Int, val hecho: Boolean)
+    // ---------- duración, en curso y bandejas ----------
 
     /** Horas previstas en minutos («1,5» → 90); una hora si no pone nada. */
     fun duracionMin(a: Aviso): Int {
         val h = a.duracion.replace(',', '.').trim().toDoubleOrNull() ?: return 60
         return (h * 60).toInt().coerceIn(15, 12 * 60)
-    }
-
-    private fun minutosDe(hora: String): Int? = runCatching { LocalTime.parse(hora) }.getOrNull()?.let { it.hour * 60 + it.minute }
-
-    private fun horaLocal(iso: String, zona: ZoneId): LocalTime? = runCatching { Instant.parse(iso).atZone(zona).toLocalTime() }.getOrNull()
-
-    /**
-     * Lo que va en la línea de tiempo de [dia]: los abiertos con hora, el que
-     * está en curso (desde que se empezó, si no tiene hora) y lo hecho ese día.
-     * Lo cancelado no sale. El que está en curso llega al menos hasta [ahora] (pásalo solo para hoy).
-     */
-    fun linea(avisos: List<Aviso>, dia: LocalDate, ahora: LocalTime? = null, zona: ZoneId = ZoneId.systemDefault()): List<Bloque> {
-        val d = dia.toString()
-        val ahoraMin = ahora?.let { it.hour * 60 + it.minute }
-        return avisos.mapNotNull { a ->
-            when {
-                a.estadoE == Estado.CANCELADO -> null
-                a.estadoE == Estado.RESUELTO -> {
-                    val h = minutosDe(a.hora)
-                    val cierre = horaLocal(a.cerrado, zona)?.let { it.hour * 60 + it.minute }
-                    val trabajado = if (a.horas > 0) (a.horas * 60).toInt() else 30
-                    when {
-                        a.fecha == d && h != null -> Bloque(a, h, h + maxOf(trabajado, 30), true)
-                        diaDe(a.cerrado, zona) == dia && cierre != null -> Bloque(a, maxOf(0, cierre - trabajado), cierre, true)
-                        else -> null
-                    }
-                }
-                !a.abierto -> null
-                else -> {
-                    val h = minutosDe(a.hora)
-                    val desde = if (a.estadoE == Estado.EN_CURSO && diaDe(a.empezado, zona) == dia) horaLocal(a.empezado, zona) else null
-                    val inicio = when {
-                        a.fecha == d && h != null -> h
-                        desde != null -> desde.hour * 60 + desde.minute
-                        else -> return@mapNotNull null
-                    }
-                    var fin = inicio + duracionMin(a)
-                    if (a.estadoE == Estado.EN_CURSO && ahoraMin != null) fin = maxOf(fin, ahoraMin)
-                    Bloque(a, inicio, minOf(fin, 24 * 60), false)
-                }
-            }
-        }.sortedWith(compareBy<Bloque> { it.inicio }.thenBy { -it.aviso.prioridadE.peso })
-    }
-
-    /** Abiertos de [dia] sin hora (los que no están ya en la línea). */
-    fun sinHora(avisos: List<Aviso>, dia: LocalDate, zona: ZoneId = ZoneId.systemDefault()): List<Aviso> {
-        val enLinea = linea(avisos, dia, null, zona).map { it.aviso.id }.toSet()
-        return avisos.filter { it.abierto && it.fecha == dia.toString() && it.id !in enLinea }.sortedWith(porFecha)
     }
 
     /** Lo que está en curso ahora, lo que se empezó antes primero. */
@@ -210,16 +159,69 @@ object Reglas {
     fun sinFecha(avisos: List<Aviso>): List<Aviso> =
         avisos.filter { it.abierto && it.fecha.isEmpty() }.sortedWith(compareBy<Aviso> { -it.prioridadE.peso }.thenByDescending { it.creado })
 
-    /** Los siguientes después de [dia], para no perderlos de vista. */
-    fun proximos(avisos: List<Aviso>, dia: LocalDate, cuantos: Int = 4): List<Aviso> =
-        avisos.filter { it.abierto && it.fecha.isNotEmpty() && it.fecha > dia.toString() }.sortedWith(porFecha).take(cuantos)
+    // ---------- pantalla «Hoy» ----------
 
-    /** Hechos frente a lo que había para [dia]. Para hoy es lo mismo que [progresoHoy]. */
-    fun progresoDia(avisos: List<Aviso>, dia: LocalDate, zona: ZoneId = ZoneId.systemDefault()): Progreso {
-        val hechos = avisos.count { it.estadoE == Estado.RESUELTO && (diaDe(it.cerrado, zona) == dia) }
-        val pendientes = avisos.count { it.abierto && it.fecha == dia.toString() }
-        return Progreso(hechos, hechos + pendientes)
+    /** Llegó por correo y nadie se lo ha quedado todavía: lo primero que hay que mirar. */
+    fun nuevoPorCorreo(a: Aviso) = a.origen == "correo" && a.asignadoA.isEmpty() && a.estadoE == Estado.PENDIENTE
+
+    fun nuevosPorCorreo(avisos: List<Aviso>): List<Aviso> = avisos.filter(::nuevoPorCorreo).sortedByDescending { it.creado }
+
+    /**
+     * Lo que enseña «Hoy», de arriba abajo. Cada aviso sale en un solo sitio:
+     * [enCurso] (o [siguiente] si no hay nada en marcha) en la tarjeta grande,
+     * [correo] lo que acaba de llegar, [despues] el resto del día (lo que no
+     * tiene hora, al final), [sinFecha] y [hechos]. [vencidos] y [masAdelante]
+     * solo se cuentan: se ven en «Avisos».
+     */
+    data class Hoy(
+        val enCurso: List<Aviso>,
+        val siguiente: Siguiente?,
+        val correo: List<Aviso>,
+        val despues: List<Aviso>,
+        val sinFecha: List<Aviso>,
+        val hechos: List<Aviso>,
+        val vencidos: List<Aviso>,
+        val masAdelante: Int,
+        val progreso: Progreso
+    )
+
+    fun hoy(avisos: List<Aviso>, hoy: LocalDate, ahora: LocalTime, zona: ZoneId = ZoneId.systemDefault()): Hoy {
+        val h = hoy.toString()
+        val enCurso = enCurso(avisos)
+        val correo = nuevosPorCorreo(avisos)
+        val aparte = (enCurso + correo).map { it.id }.toSet()
+        val resto = avisos.filter { it.abierto && it.id !in aparte }
+        val deHoy = resto.filter { it.fecha == h }.sortedWith(porFecha)
+        val siguiente = if (enCurso.isEmpty()) siguiente(deHoy, hoy, ahora) else null
+        return Hoy(
+            enCurso = enCurso,
+            siguiente = siguiente,
+            correo = correo,
+            despues = deHoy.filter { it.id != siguiente?.aviso?.id },
+            sinFecha = sinFecha(resto),
+            hechos = avisos.filter { it.estadoE == Estado.RESUELTO && diaDe(it.cerrado, zona) == hoy }.sortedByDescending { it.cerrado },
+            vencidos = resto.filter { it.fecha.isNotEmpty() && it.fecha < h }.sortedWith(porFecha),
+            masAdelante = resto.count { it.fecha > h },
+            progreso = progresoHoy(avisos, hoy, zona)
+        )
     }
+
+    /** Lo que lleva el cronómetro, en cuartos de hora (mínimo uno). Solo corre mientras el aviso está en curso. */
+    fun horasCronometro(a: Aviso, ahora: Instant): Double {
+        /* En espera ya no cuenta: «empezado» se queda con la fecha del primer día
+           y al cerrar el jueves saldrían las horas desde el lunes. */
+        if (a.estadoE != Estado.EN_CURSO) return 0.0
+        val desde = runCatching { Instant.parse(a.empezado) }.getOrNull() ?: return 0.0
+        val min = Duration.between(desde, ahora).toMinutes()
+        if (min <= 0) return 0.0
+        return maxOf(0.25, Math.round(min / 15.0) * 0.25)
+    }
+
+    /**
+     * Horas que propone la hoja de cierre: las que ya estaban apuntadas (otra
+     * visita, o puestas a mano) más lo que lleva el cronómetro.
+     */
+    fun horasTrabajadas(a: Aviso, ahora: Instant): Double = a.horas + horasCronometro(a, ahora)
 
     // ---------- panel de Hechos ----------
 

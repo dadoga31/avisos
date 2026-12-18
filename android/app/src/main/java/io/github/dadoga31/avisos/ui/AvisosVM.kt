@@ -63,7 +63,7 @@ class AvisosVM(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- actualizaciones
 
-    /** Si hay versión nueva y cómo va su descarga: la franja de la Agenda y Ajustes. */
+    /** Si hay versión nueva y cómo va su descarga: la franja de «Hoy» y de «Más». */
     val actualizacion = MutableStateFlow<EstadoActualizacion>(EstadoActualizacion.Nada)
     private var ultimaConsulta = 0L
     private var esperandoPermiso = false
@@ -159,6 +159,14 @@ class AvisosVM(app: Application) : AndroidViewModel(app) {
         repo.cambiarEstado(id, estado)?.let(luego)
     }
 
+    /** Cierra con horas y nota (la hoja de cierre); [luego] recibe el aviso como estaba. */
+    fun cerrar(id: String, horas: Double, nota: String, luego: (Aviso) -> Unit = {}) = viewModelScope.launch {
+        repo.cerrar(id, horas, nota)?.let(luego)
+    }
+
+    /** «Me lo quedo»; [luego] recibe el aviso como estaba. */
+    fun quedar(id: String, luego: (Aviso) -> Unit = {}) = viewModelScope.launch { repo.quedar(id)?.let(luego) }
+
     fun restaurar(aviso: Aviso) = viewModelScope.launch { repo.restaurar(aviso) }
     fun borrar(id: String) = viewModelScope.launch { repo.borrar(id) }
     fun duplicar(id: String, luego: (Aviso) -> Unit) = viewModelScope.launch { repo.duplicar(id)?.let(luego) }
@@ -181,7 +189,7 @@ class AvisosVM(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val error = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 val c = runCatching { io.github.dadoga31.avisos.correo.Cuenta.cargar(avisosApp) }.getOrNull()
-                if (c == null || !c.envioValido()) return@withContext "Falta configurar el envío en Ajustes → Correo"
+                if (c == null || !c.envioValido()) return@withContext "Falta configurar el envío en Más → Correo"
                 try {
                     val r = io.github.dadoga31.avisos.correo.EnviadorCorreo.enviar(c, envio)
                     r.aviso?.let { mensajes.tryEmit(it) }
